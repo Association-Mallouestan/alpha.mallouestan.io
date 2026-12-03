@@ -14,6 +14,8 @@ block content
         each event in events
           - const eventTitle = event.data.title || event.fileSlug.replace(/-/g, " ")
           - const start = formatDate(event.data.startDate)
+          - const eventTime = event.data.startTime ? ` at ${event.data.startTime}` : ""
+          - const eventDateTime = event.data.startTime ? `${event.data.startDate}T${event.data.startTime}` : event.data.startDate
           - const coverPicture = event.data["cover-picture"]
           - const eventUrl = event.data["external-url"] || event.url
           - const externalTarget = event.data["external-url"] ? "_blank" : null
@@ -23,7 +25,7 @@ block content
                 img(src=coverPicture alt="" loading="lazy")
             .post-card-body
               if start
-                time.post-date(datetime=event.data.startDate)= start.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+                time.post-date(datetime=eventDateTime)= `${start.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}${eventTime}`
               h2
                 a(href=eventUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= eventTitle
               p.post-author A Fieldnotes gathering
