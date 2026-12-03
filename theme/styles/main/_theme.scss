@@ -7,8 +7,8 @@
   --line: #dedfd6;
   --accent: #d7ed75;
   --accent-deep: #b6d84e;
-  --serif: Georgia, "Times New Roman", serif;
-  --sans: "Avenir Next", Avenir, "Segoe UI", sans-serif;
+  --serif: "Noto Sans", "Segoe UI", sans-serif;
+  --sans: "Noto Sans", "Segoe UI", sans-serif;
 }
 
 * {
@@ -266,16 +266,18 @@ a {
   flex: 0 0 auto;
 }
 
-.brand-mark {
-  display: grid;
-  width: 34px;
-  height: 34px;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--accent);
-  font-family: var(--serif);
-  font-size: 20px;
-  font-weight: 700;
+.brand-logo-link {
+  display: block;
+  flex: 0 0 auto;
+  border-radius: 6px;
+}
+
+.brand-logo {
+  display: block;
+  width: 42px;
+  height: 42px;
+  border-radius: 6px;
+  object-fit: cover;
 }
 
 .brand-name {
@@ -357,6 +359,75 @@ a {
   color: var(--ink);
 }
 
+.menu-toggle {
+  display: none;
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.menu-toggle[hidden] {
+  display: none;
+}
+
+.menu-toggle-bars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.menu-toggle-bars span {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 4px;
+  background: var(--paper);
+}
+
+.menu-toggle-bars span:first-child {
+  top: 33.333%;
+  transform: translateY(-50%);
+}
+
+.menu-toggle-bars span:last-child {
+  top: 66.666%;
+  transform: translateY(-50%);
+}
+
+.menu-toggle:focus-visible {
+  outline: 2px solid #53663e;
+  outline-offset: 4px;
+}
+
+.site-nav-backdrop {
+  display: none;
+}
+
+.site-nav-backdrop[hidden] {
+  display: none;
+}
+
+.site-nav-backdrop:not([hidden]) {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: rgba(29, 41, 34, 0.42);
+}
+
+body.menu-open {
+  overflow: hidden;
+}
+
 .eyebrow {
   margin: 0 0 18px;
   color: #687365;
@@ -436,6 +507,82 @@ a {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px;
+}
+
+.home-carousel {
+  display: grid;
+  gap: 14px;
+}
+
+.home-carousel-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 9px;
+}
+
+.home-carousel-controls[hidden] {
+  display: none;
+}
+
+.home-carousel-button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.home-carousel-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  background: var(--ink);
+  color: var(--surface);
+}
+
+.home-carousel-button:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.home-carousel-button:focus-visible,
+.home-carousel-track:focus-visible {
+  outline: 2px solid #53663e;
+  outline-offset: 4px;
+}
+
+.home-carousel-button:disabled {
+  cursor: default;
+  opacity: 0.38;
+}
+
+.home-carousel-track {
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 14px;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: 2px;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.home-carousel-track::-webkit-scrollbar {
+  display: none;
+}
+
+.home-carousel-track > .post-card {
+  min-width: 280px;
+  max-width: 430px;
+  flex: 0 0 38%;
+  height: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 .event-month-group + .event-month-group {
@@ -1044,8 +1191,101 @@ a {
 }
 
 @media (max-width: 860px) {
+  .site-header {
+    z-index: 20;
+  }
+
+  .header-inner {
+    min-height: 76px;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-block: 14px;
+  }
+
+  .brand {
+    position: relative;
+    z-index: 22;
+  }
+
+  .has-mobile-navigation .brand-logo-link {
+    display: none;
+  }
+
+  .has-mobile-navigation .menu-toggle:not([hidden]) {
+    display: block;
+  }
+
+  .site-nav {
+    order: 3;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding-top: 7px;
+    border-top: 1px solid var(--line);
+  }
+
+  .site-nav > a,
+  .site-nav-menu > summary {
+    display: block;
+    padding: 10px 0;
+  }
+
+  .site-nav-menu {
+    position: static;
+  }
+
+  .site-nav-dropdown {
+    position: static;
+    min-width: 0;
+    padding: 0 0 8px 14px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .site-nav-dropdown a {
+    padding: 8px 10px;
+  }
+
+  .has-mobile-navigation .site-nav {
+    position: fixed;
+    z-index: 21;
+    inset: 0 auto 0 0;
+    display: flex;
+    width: min(360px, 88vw);
+    height: 100vh;
+    height: 100dvh;
+    overflow-y: auto;
+    padding: 96px 24px 24px;
+    border: 0;
+    background: var(--surface);
+    box-shadow: 16px 0 40px rgba(29, 41, 34, 0.16);
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    transition: transform 280ms ease, visibility 0s linear 280ms;
+  }
+
+  .has-mobile-navigation .site-nav.is-open {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 280ms ease, visibility 0s;
+  }
+
   .post-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-carousel-track {
+    gap: 22px;
+  }
+
+  .home-carousel-track > .post-card {
+    min-width: 270px;
+    flex-basis: 46%;
   }
 }
 
@@ -1058,31 +1298,18 @@ a {
     width: min(100% - 36px, 520px);
   }
 
-  .header-inner {
-    min-height: 76px;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding-block: 14px;
-  }
-
-  .site-nav {
-    order: 3;
-    width: 100%;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    gap: 12px 20px;
-    padding-top: 7px;
-    border-top: 1px solid var(--line);
-  }
-
-  .site-nav-menu:last-child .site-nav-dropdown {
-    right: 0;
-    left: auto;
-  }
-
   .post-grid {
     grid-template-columns: 1fr;
     gap: 16px;
+  }
+
+  .home-carousel-track {
+    gap: 16px;
+  }
+
+  .home-carousel-track > .post-card {
+    min-width: 0;
+    flex-basis: 86%;
   }
 
   .post-card-body {

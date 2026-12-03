@@ -9,25 +9,49 @@ section.latest-section.shell(aria-labelledby="latest-title")
       = linkText
       span(aria-hidden="true") ↗
   if recentArticles.length
-    .post-grid.post-grid--home
-      each article in recentArticles
-        - const articleTitle = article.data.title || article.fileSlug.replace(/-/g, " ")
-        - const published = article.data.date ? new Date(article.data.date) : null
-        - const coverPicture = article.data["cover-picture"]
-        - const articleUrl = article.data["external-url"] || article.url
-        - const externalTarget = article.data["external-url"] ? "_blank" : null
-        article.post-card
-          if coverPicture
-            a.post-card-image(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
-              img(src=coverPicture alt="" loading="lazy")
-          .post-card-body
-            if published
-              time.post-date(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })
-            h3
-              a(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= articleTitle
-            p.post-author= article.data.author || "Le collectif du Mallouestan"
-            a.text-link(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Lire ${articleTitle}`)
-              | Lire la ressource
-              span(aria-hidden="true") ↗
+    .home-carousel(data-home-carousel)
+      .home-carousel-controls(aria-label=`Commandes du carrousel : ${title}`)
+        button.home-carousel-button(
+          type="button"
+          data-carousel-prev
+          aria-label=`Cartes précédentes : ${title}`
+          aria-controls="latest-posts-track"
+          disabled
+        )
+          span(aria-hidden="true") ←
+        button.home-carousel-button(
+          type="button"
+          data-carousel-next
+          aria-label=`Cartes suivantes : ${title}`
+          aria-controls="latest-posts-track"
+          disabled
+        )
+          span(aria-hidden="true") →
+      .post-grid.post-grid--home.home-carousel-track#latest-posts-track(
+        data-carousel-track
+        role="region"
+        aria-roledescription="carrousel"
+        aria-label=title
+        tabindex="0"
+      )
+        each article in recentArticles
+          - const articleTitle = article.data.title || article.fileSlug.replace(/-/g, " ")
+          - const published = article.data.date ? new Date(article.data.date) : null
+          - const coverPicture = article.data["cover-picture"]
+          - const articleUrl = article.data["external-url"] || article.url
+          - const externalTarget = article.data["external-url"] ? "_blank" : null
+          article.post-card
+            if coverPicture
+              a.post-card-image(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
+                img(src=coverPicture alt="" loading="lazy")
+            .post-card-body
+              if published
+                time.post-date(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })
+              h3
+                a(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= articleTitle
+              p.post-author= article.data.author || "Le collectif du Mallouestan"
+              a.text-link(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Lire ${articleTitle}`)
+                | Lire la ressource
+                span(aria-hidden="true") ↗
   else
     p.empty-state De nouvelles ressources arriveront bientôt.

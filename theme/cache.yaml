@@ -4,6 +4,8 @@ precache:
   - /assets/theme/css/style.css
   - /assets/theme/js/footnotes.js
   - /assets/theme/js/service-worker-loader.js
+  - /assets/theme/js/navigation.js
+  - /assets/theme/js/home-carousels.js
   - /assets/front/register-service-worker.js
 
 # Cache all pages in these configured collections in addition to sitemap pages.
