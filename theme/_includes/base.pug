@@ -1,10 +1,11 @@
 doctype html
-html(lang="en")
+html(lang="fr")
   head
     meta(charset="utf-8")
     meta(name="viewport" content="width=device-width, initial-scale=1")
     meta(name="theme-color" content="#f5f4ef")
-    title= title ? `${title} | Fieldnotes` : "Fieldnotes — A journal for curious minds"
+    meta(name="description" content=description || "Le Mallouestan, lieu de vie collectif à Souleuvre-en-Bocage.")
+    title= title ? `${title} | Mallouestan` : "Mallouestan — Lieu de vie collectif"
     link(href="/assets/theme/css/style.css" rel="stylesheet")
     script(src="/assets/theme/js/footnotes.js" defer)
     script(src="/assets/theme/js/service-worker-loader.js" defer)
@@ -15,14 +16,14 @@ html(lang="en")
       .site-loader-panel
         .loader-visual(aria-hidden="true")
           .loader-orbit
-          .loader-core F
-        p.loader-eyebrow First visit setup
-        h2 Making room for reading.
-        p#precache-message.loader-message(aria-live="polite" aria-atomic="true") Preparing your pages and essentials for a faster, offline-friendly visit.
+          .loader-core M
+        p.loader-eyebrow Première visite
+        h2 Préparation du site.
+        p#precache-message.loader-message(aria-live="polite" aria-atomic="true") Préparation des pages et des ressources pour une visite plus rapide, même hors ligne.
         .loader-progress(
           id="precache-progress"
           role="progressbar"
-          aria-label="Preparing pages for offline reading"
+          aria-label="Préparation des pages pour une consultation hors ligne"
           aria-valuemin="0"
           aria-valuemax="100"
           aria-valuenow="0"
@@ -30,23 +31,23 @@ html(lang="en")
           .loader-progress-track
             span#precache-progress-fill
         .loader-progress-meta
-          span#precache-count Starting cache…
+          span#precache-count Démarrage…
           span#precache-percent 0%
-        p.loader-footnote Stay here for a moment. We’ll take you straight in.
+        p.loader-footnote Encore un instant, le site sera bientôt prêt.
 
-    a.skip-link(href="#main-content") Skip to content
+    a.skip-link(href="#main-content") Passer au contenu
 
     header.site-header
       .shell.header-inner
-        a.brand(href="/" aria-label="Fieldnotes home")
-          span.brand-mark F
-          span.brand-name Fieldnotes
-        nav.site-nav(aria-label="Main navigation")
-          a(href="/") Home
-          a(href="/r/") Journal
-          a(href="/events/") Events
+        a.brand(href="/" aria-label="Accueil du Mallouestan")
+          span.brand-mark M
+          span.brand-name Mallouestan
+        nav.site-nav(aria-label="Navigation principale")
+          a(href="/") Accueil
+          a(href="/ressources/") Ressources
+          a(href="/events/") Rencontres
           a(href="/contact/") Contact
-        a.header-link(href="/contact/") Get in touch
+        a.header-link(href="/contact/") Nous contacter
 
     main#main-content
       block content
@@ -54,8 +55,8 @@ html(lang="en")
 
     footer.site-footer
       .shell.footer-inner
-        a.brand(href="/" aria-label="Fieldnotes home")
-          span.brand-mark F
-          span.brand-name Fieldnotes
-        p A small journal for big ideas.
-        span.footer-note © #{new Date().getFullYear()} Fieldnotes Journal
+        a.brand(href="/" aria-label="Accueil du Mallouestan")
+          span.brand-mark M
+          span.brand-name Mallouestan
+        p Un lieu de vie collectif à Souleuvre-en-Bocage.
+        span.footer-note © #{new Date().getFullYear()} Le Mallouestan

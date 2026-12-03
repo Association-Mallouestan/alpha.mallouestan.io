@@ -1,0 +1,12 @@
+section.project-intro.shell
+  .project-intro-image
+    img(src=image alt=imageAlt loading="lazy")
+  .project-intro-copy
+    p.eyebrow= eyebrow
+    h2= title
+    p= description
+    .project-intro-links
+      each link in links
+        a.text-link(href=link.href target=link.external ? "_blank" : null rel=link.external ? "noopener noreferrer" : null)
+          = link.text
+          span(aria-hidden="true") ↗

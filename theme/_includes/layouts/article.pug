@@ -6,19 +6,19 @@ block content
   - const tagHue = tagData.find((tag) => Number.isFinite(tag.metadata.hue))?.metadata.hue
   article.article-page(class=tagHue !== undefined ? "has-tag-hue" : null style=tagHue !== undefined ? `--tag-hue: ${tagHue}` : null)
     header.article-header.shell--narrow
-      a.back-link(href="/r/") ← Back to the journal
-      p.eyebrow Journal
+      a.back-link(href="/ressources/") ← Toutes les ressources
+      p.eyebrow Ressources
       h1= articleTitle
       if tagLinks.length
-        nav.article-tags(aria-label="Article topics")
-          span.article-tags-label Topics
+        nav.article-tags(aria-label="Thèmes de la ressource")
+          span.article-tags-label Thèmes
           each tag in tagLinks
             a.tag-link(href=tag.url)= tag.name
       .article-byline
         if author
           span= author
         if published
-          time(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+          time(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })
     - const coverPicture = locals["cover-picture"]
     if coverPicture
       figure.article-cover.shell
@@ -27,9 +27,9 @@ block content
       != content
     if folderData.length
       section.course-playlist.shell--narrow(data-folder-playlist data-storage-key="fieldnotes:last-folder")
-        h2 Course materials
+        h2 Ressources de la formation
         if folderData.length > 1
-          nav.course-playlist-folders(role="tablist" aria-label="Course folders")
+          nav.course-playlist-folders(role="tablist" aria-label="Dossiers de formation")
             each folder, index in folderData
               button.course-playlist-folder(
                 type="button"
@@ -49,7 +49,7 @@ block content
             data-folder-panel=folder.slug
           )
             h3= folder.name
-            p.course-playlist-count= `${folder.count} ${folder.count === 1 ? "resource" : "resources"}`
+            p.course-playlist-count= `${folder.count} ${folder.count === 1 ? "ressource" : "ressources"}`
             ol.course-playlist-items
               each resource, resourceIndex in folder.resources
                 - const resourceUrl = resource.data["external-url"] || resource.url
@@ -59,11 +59,11 @@ block content
                     span(aria-current="page")= resource.data.title || resource.fileSlug.replace(/-/g, " ")
                   else
                     a(href=resourceUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= resource.data.title || resource.fileSlug.replace(/-/g, " ")
-            nav.course-playlist-navigation(aria-label=`Navigate ${folder.name} resources`)
+            nav.course-playlist-navigation(aria-label=`Parcourir les ressources de ${folder.name}`)
               if folder.previous
-                a(href=folder.previous.data["external-url"] || folder.previous.url target=folder.previous.data["external-url"] ? "_blank" : null rel=folder.previous.data["external-url"] ? "noopener noreferrer" : null) ← Previous
+                a(href=folder.previous.data["external-url"] || folder.previous.url target=folder.previous.data["external-url"] ? "_blank" : null rel=folder.previous.data["external-url"] ? "noopener noreferrer" : null) ← Précédente
               if folder.next
-                a(href=folder.next.data["external-url"] || folder.next.url target=folder.next.data["external-url"] ? "_blank" : null rel=folder.next.data["external-url"] ? "noopener noreferrer" : null) Next →
+                a(href=folder.next.data["external-url"] || folder.next.url target=folder.next.data["external-url"] ? "_blank" : null rel=folder.next.data["external-url"] ? "noopener noreferrer" : null) Suivante →
     footer.article-footer.shell--narrow
-      a.back-link(href="/r/") ← More stories
+      a.back-link(href="/ressources/") ← Plus de ressources
     script(src="/assets/theme/js/folder-playlist.js" defer)

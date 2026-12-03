@@ -34,8 +34,8 @@
     progress.setAttribute('aria-valuenow', String(value));
     progressFill.style.transform = 'scaleX(' + value / 100 + ')';
     count.textContent = total
-      ? completed + ' of ' + total + ' resources'
-      : 'Preparing resources';
+      ? completed + ' sur ' + total + ' ressources'
+      : 'Préparation des ressources';
     percent.textContent = value + '%';
   }
 
@@ -57,7 +57,7 @@
     window.clearTimeout(setupTimer);
     setupTimer = window.setTimeout(function() {
       if (setupComplete) return;
-      message.textContent = 'Setup is taking longer than expected. You can continue browsing online.';
+      message.textContent = 'La préparation prend plus de temps que prévu. Vous pouvez continuer à naviguer.';
       hideLoader(1800);
     }, 60000);
   }
@@ -68,7 +68,7 @@
     showLoader();
     updateProgress(detail);
     if (detail.failed > 0) {
-      message.textContent = 'Saving your reading list. A few resources may need another try.';
+      message.textContent = 'Enregistrement des ressources. Certaines devront peut-être être chargées à nouveau.';
     }
   }
 
@@ -80,8 +80,8 @@
     showLoader();
     updateProgress(detail);
     message.textContent = detail.failed > 0
-      ? 'Your reading space is ready. Some resources will load when needed.'
-      : 'Everything is ready. Refreshing once to bring you into your cached site.';
+      ? 'Le site est prêt. Certaines ressources seront chargées à la demande.'
+      : 'Tout est prêt. Le site va s’actualiser pour passer en mode hors ligne.';
   }
 
   function onReady(event) {
@@ -94,15 +94,15 @@
     progressFill.style.transform = 'scaleX(1)';
     percent.textContent = '100%';
     message.textContent = detail.failed > 0
-      ? 'Setup is complete. Refreshing now; a few resources will load when needed.'
-      : 'All set. Refreshing into your ready-to-read site.';
+      ? 'La préparation est terminée. Quelques ressources seront chargées à la demande.'
+      : 'Tout est prêt. Actualisation du site avant votre visite.';
   }
 
   function onError() {
     if (loader.hidden) return;
     setupComplete = true;
     window.clearTimeout(setupTimer);
-    message.textContent = 'Offline setup could not finish. You can keep browsing online.';
+    message.textContent = 'La préparation hors ligne a échoué. Vous pouvez continuer à naviguer.';
     hideLoader(1800);
   }
 

@@ -5,9 +5,9 @@ block content
   - const tagHue = tagPage.metadata.hue
   section.archive-page.shell(class=tagHue !== undefined ? "has-tag-hue" : null style=tagHue !== undefined ? `--tag-hue: ${tagHue}` : null)
     header.page-intro
-      p.eyebrow Tag archive
+      p.eyebrow Thème
       h1= tagPage.name
-      p.page-description= tagPage.metadata.description || "Stories filed under this tag."
+      p.page-description= tagPage.metadata.description || "Ressources associées à ce thème."
 
     if articles.length
       .post-grid
@@ -23,10 +23,10 @@ block content
                 img(src=coverPicture alt="" loading="lazy")
             .post-card-body
               if published
-                time.post-date(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+                time.post-date(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })
               h2
                 a(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= articleTitle
-              p.post-author= article.data.author || "Fieldnotes"
-              a.text-link(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Read ${articleTitle}`) Read story <span aria-hidden="true">↗</span>
+              p.post-author= article.data.author || "Le collectif du Mallouestan"
+              a.text-link(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Lire ${articleTitle}`) Lire la ressource <span aria-hidden="true">↗</span>
     else
-      p.empty-state No stories are filed under this tag yet.
+      p.empty-state Aucune ressource n'est encore associée à ce thème.

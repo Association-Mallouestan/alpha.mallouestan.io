@@ -4,9 +4,9 @@ block content
   - const resources = folderPage.resources || []
   section.archive-page.shell
     header.page-intro
-      p.eyebrow Course folder
+      p.eyebrow Formation
       h1= folderPage.name
-      p.page-description Resources grouped in this folder.
+      p.page-description Les ressources de cette formation.
 
     if resources.length
       .post-grid
@@ -22,10 +22,10 @@ block content
                 img(src=coverPicture alt="" loading="lazy")
             .post-card-body
               if published
-                time.post-date(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+                time.post-date(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })
               h2
                 a(href=resourceUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= resourceTitle
-              p.post-author= resource.data.author || "Fieldnotes"
-              a.text-link(href=resourceUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Read ${resourceTitle}`) Read story <span aria-hidden="true">↗</span>
+              p.post-author= resource.data.author || "Le collectif du Mallouestan"
+              a.text-link(href=resourceUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Lire ${resourceTitle}`) Lire la ressource <span aria-hidden="true">↗</span>
     else
-      p.empty-state No resources are in this folder yet.
+      p.empty-state Aucune ressource dans ce dossier pour le moment.

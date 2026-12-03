@@ -9,8 +9,8 @@ block content
       const start = formatDate(event.data.startDate)
       const key = start ? `${start.getFullYear()}-${start.getMonth()}` : "undated"
       const month = start
-        ? start.toLocaleDateString("en-US", { month: "long", year: "numeric" })
-        : "Date to be announced"
+        ? start.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
+        : "Date à confirmer"
       let group = groups[groups.length - 1]
       if (!group || group.key !== key) {
         group = { key, month, events: [] }
@@ -21,10 +21,10 @@ block content
     }, [])
   section.archive-page.shell
     header.page-intro
-      p.eyebrow Gatherings
-      h1= pastEventsPage ? "Past gatherings." : "Good things, together."
-      p.page-description= pastEventsPage ? "A look back at gatherings, workshops, and shared moments." : "Workshops, open studios, and small occasions to meet."
-      a.text-link(href=pastEventsPage ? "/events/" : "/events/past/")= pastEventsPage ? "Upcoming events" : "Past events"
+      p.eyebrow Rencontres
+      h1= pastEventsPage ? "Rencontres passées." : "Les prochaines rencontres."
+      p.page-description= pastEventsPage ? "Un retour sur les rencontres, ateliers et moments partagés au Mallouestan." : "Ateliers, chantiers, formations et moments pour se retrouver au Mallouestan."
+      a.text-link(href=pastEventsPage ? "/events/" : "/events/past/")= pastEventsPage ? "Rencontres à venir" : "Rencontres passées"
 
     if events.length
       each group in monthGroups
@@ -34,7 +34,7 @@ block content
             each event in group.events
               - const eventTitle = event.data.title || event.fileSlug.replace(/-/g, " ")
               - const start = formatDate(event.data.startDate)
-              - const eventTime = event.data.startTime ? ` at ${event.data.startTime}` : ""
+              - const eventTime = event.data.startTime ? ` à ${event.data.startTime}` : ""
               - const eventDateTime = event.data.startTime ? `${event.data.startDate}T${event.data.startTime}` : event.data.startDate
               - const coverPicture = event.data["cover-picture"]
               - const eventUrl = event.data["external-url"] || event.url
@@ -45,17 +45,17 @@ block content
                     img(src=coverPicture alt="" loading="lazy")
                 .post-card-body
                   if start
-                    time.post-date(datetime=eventDateTime)= `${start.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}${eventTime}`
+                    time.post-date(datetime=eventDateTime)= `${start.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })}${eventTime}`
                   h3
                     a(href=eventUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= eventTitle
-                  p.post-author A Fieldnotes gathering
-                  a.text-link(href=eventUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`View ${eventTitle}`) View event <span aria-hidden="true">↗</span>
+                  p.post-author Une rencontre du Mallouestan
+                  a.text-link(href=eventUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Voir ${eventTitle}`) Voir la rencontre <span aria-hidden="true">↗</span>
     else
-      p.empty-state= pastEventsPage ? "No past events to show yet." : "No events are scheduled yet."
+      p.empty-state= pastEventsPage ? "Aucune rencontre passée à afficher pour le moment." : "Aucune rencontre n'est prévue pour le moment."
 
     if pagination.href.previous || pagination.href.next
-      nav.pagination(aria-label="Event pages")
+      nav.pagination(aria-label="Pages des rencontres")
         if pagination.href.previous
-          a.button.button-secondary(href=pagination.href.previous)= pastEventsPage ? "← Newer events" : "← Earlier events"
+          a.button.button-secondary(href=pagination.href.previous)= pastEventsPage ? "← Rencontres plus récentes" : "← Rencontres précédentes"
         if pagination.href.next
-          a.button.button-secondary(href=pagination.href.next)= pastEventsPage ? "Older events →" : "Later events →"
+          a.button.button-secondary(href=pagination.href.next)= pastEventsPage ? "Rencontres plus anciennes →" : "Rencontres suivantes →"

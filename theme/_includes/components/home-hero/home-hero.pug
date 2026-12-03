@@ -5,10 +5,18 @@ section.home-hero.shell
       = title + " "
       em= emphasis
     p.hero-description= description
-    a.button.button-primary(href=buttonLink)
-      = buttonText
-      span(aria-hidden="true") ↗
-  .hero-stamp(aria-hidden="true")
-    span A journal
-    span for the
-    span curious
+    .hero-actions
+      a.button.button-primary(href=buttonLink)
+        = buttonText
+        span(aria-hidden="true") ↗
+      if secondaryButtonText
+        a.button.button-secondary(href=secondaryButtonLink)
+          = secondaryButtonText
+          span(aria-hidden="true") ↗
+  if image
+    img.hero-image(src=image alt=imageAlt || "")
+  else
+    .hero-stamp(aria-hidden="true")
+      span Un lieu
+      span de vie
+      span collectif

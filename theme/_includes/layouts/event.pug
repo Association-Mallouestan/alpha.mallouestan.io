@@ -2,13 +2,13 @@ extends ../base.pug
 
 block content
   - const eventTitle = title || page.fileSlug.replace(/-/g, " ")
-  - const formatDate = (value) => new Date(value + "T00:00:00").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
-  - const formatEventDate = (value, time) => `${formatDate(value)}${time ? ` at ${time}` : ""}`
+  - const formatDate = (value) => new Date(value + "T00:00:00").toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })
+  - const formatEventDate = (value, time) => `${formatDate(value)}${time ? ` à ${time}` : ""}`
   - const eventDateTime = (value, time) => time ? `${value}T${time}` : value
   article.article-page
     header.article-header.shell--narrow
-      a.back-link(href="/events/") ← Back to events
-      p.eyebrow Gatherings
+      a.back-link(href="/events/") ← Toutes les rencontres
+      p.eyebrow Rencontres
       h1= eventTitle
       p.event-dates
         time(datetime=eventDateTime(startDate, startTime))= formatEventDate(startDate, startTime)
@@ -17,7 +17,7 @@ block content
           time(datetime=eventDateTime(endDate, endTime))= formatEventDate(endDate, endTime)
         else if endTime
           span.date-separator —
-          time(datetime=eventDateTime(startDate, endTime))= `until ${endTime}`
+          time(datetime=eventDateTime(startDate, endTime))= `jusqu’à ${endTime}`
     - const coverPicture = locals["cover-picture"]
     if coverPicture
       figure.article-cover.shell

@@ -1,14 +1,17 @@
 ---
-title: Say hello
-eyebrow: Get in touch
+title: Nous contacter
+eyebrow: Le collectif
+description: Coordonnées du Mallouestan pour organiser une visite ou nous poser une question.
 ---
 
-Whether you have a project in mind, a question about our work, or an idea you would like to think through with someone, we would be glad to hear from you.
+Contactez-nous pour organiser une visite, obtenir des informations ou simplement nous donner des nouvelles.
 
-## Start a conversation
+## Nos coordonnées
 
-Write to [hello@fieldnotes.example](mailto:hello@fieldnotes.example) and tell us a little about what you are working on. This is a demo address—replace it with your preferred contact before launch.
+- Téléphone : [+33 7 49 09 55 15](tel:+33749095515)
+- Courriel : [contact@mallouestan.org](mailto:contact@mallouestan.org)
+- Adresse : 2 chemin de la Ferme de Malloué, 14350 Souleuvre-en-Bocage
 
-## What to include
+Retrouvez-nous aussi sur [Facebook](https://www.facebook.com/mallouestan) et [Instagram](https://www.instagram.com/le_mallouestan).
 
-There is no special format. A few lines about your question, the people involved, and what would be useful to explore together is a great place to start. We will get back to you as soon as we can.
+![Plan de stationnement du Mallouestan](/assets/images/Planparking.png)

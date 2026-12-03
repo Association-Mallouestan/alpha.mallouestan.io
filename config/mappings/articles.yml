@@ -5,17 +5,24 @@ permalink: /r/:slug
 layout: article
 date-prefixed: true
 tag-listing:
-  path: r/tags
+  path: t
   layout: tag-list
   tags:
-    community:
-      description: Stories about the people, relationships, and shared work that help communities thrive.
-      hue: 148
+    ressource:
+      description: Des repères, des récits et des outils partagés par le collectif.
+    actualité:
+      description: Les nouvelles et les évolutions du Mallouestan.
+    chantiers:
+      description: Les chantiers menés au fil des saisons au Mallouestan.
+    visite:
+      description: Les informations utiles pour préparer une visite.
+    newsletters:
+      description: Les lettres d'information du collectif.
 folder-listing:
-  path: r/folders
+  path: f
   layout: folder-list
 listing:
-  path: r
+  path: ressources
   layout: article-list
   pagination:
     size: 12

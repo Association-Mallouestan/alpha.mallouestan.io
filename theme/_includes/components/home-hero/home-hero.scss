@@ -1,7 +1,7 @@
 .home-hero {
   display: grid;
   min-height: 450px;
-  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);
   align-items: center;
   gap: 56px;
   padding-block: 74px 82px;
@@ -9,6 +9,21 @@
 
 .hero-copy {
   max-width: 700px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hero-image {
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid #cbd4bd;
+  border-radius: 50%;
+  object-fit: cover;
+  transform: rotate(3deg);
 }
 
 .home-hero h1 {
@@ -72,6 +87,11 @@
     font-size: 23px;
   }
 
+  .hero-image {
+    width: 210px;
+    justify-self: center;
+  }
+
   .hero-stamp::before {
     width: 164px;
     height: 164px;
@@ -95,5 +115,9 @@
 
   .hero-stamp {
     display: none;
+  }
+
+  .hero-image {
+    width: min(250px, 70vw);
   }
 }

@@ -4,18 +4,18 @@ block content
   - const articles = [...(pagination.items || [])].sort((a, b) => new Date(b.data.date || 0) - new Date(a.data.date || 0))
   section.archive-page.shell
     header.page-intro
-      p.eyebrow The journal
-      h1 Ideas worth keeping.
-      p.page-description Notes on design, culture, and the details that make a life.
+      p.eyebrow Le Mallouestan
+      h1 Ressources.
+      p.page-description Des repères pour découvrir le lieu, comprendre notre démarche et partager les idées qui nous font avancer.
       if collections.articlesTags.length
-        nav.article-list-filters(aria-label="Filter stories by topic")
-          span.article-list-filter-label Topics
-          a.article-filter-chip(aria-current="page" href="/r/") All stories
+        nav.article-list-filters(aria-label="Filtrer les ressources par thème")
+          span.article-list-filter-label Thèmes
+          a.article-filter-chip(aria-current="page" href="/ressources/") Toutes les ressources
           each tag in collections.articlesTags
             a.article-filter-chip(href=tag.url)= tag.name
       if (collections.articlesFolders || []).length
-        nav.article-list-filters(aria-label="Browse course folders")
-          span.article-list-filter-label Course folders
+        nav.article-list-filters(aria-label="Parcourir les dossiers de formation")
+          span.article-list-filter-label Formations
           each folder in collections.articlesFolders
             a.article-filter-chip(href=folder.url)= folder.name
 
@@ -33,17 +33,17 @@ block content
                 img(src=coverPicture alt="" loading="lazy")
             .post-card-body
               if published
-                time.post-date(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+                time.post-date(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })
               h2
                 a(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= articleTitle
-              p.post-author= article.data.author || "Fieldnotes"
-              a.text-link(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Read ${articleTitle}`) Read story <span aria-hidden="true">↗</span>
+              p.post-author= article.data.author || "Le collectif du Mallouestan"
+              a.text-link(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Lire ${articleTitle}`) Lire la ressource <span aria-hidden="true">↗</span>
     else
-      p.empty-state No stories yet. Check back soon.
+      p.empty-state Aucune ressource pour le moment.
 
     if pagination.href.previous || pagination.href.next
-      nav.pagination(aria-label="Journal pages")
+      nav.pagination(aria-label="Pages des ressources")
         if pagination.href.previous
-          a.button.button-secondary(href=pagination.href.previous) ← Newer stories
+          a.button.button-secondary(href=pagination.href.previous) ← Ressources plus récentes
         if pagination.href.next
-          a.button.button-secondary(href=pagination.href.next) Older stories →
+          a.button.button-secondary(href=pagination.href.next) Ressources plus anciennes →
