@@ -310,6 +310,10 @@ a {
   white-space: nowrap;
 }
 
+.site-nav-menu > summary::after {
+  transition: transform 180ms ease;
+}
+
 .site-nav-menu > summary::-webkit-details-marker {
   display: none;
 }
@@ -346,12 +350,41 @@ a {
   border-radius: 12px;
   background: var(--surface);
   box-shadow: 0 16px 36px rgba(29, 41, 34, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px) scale(0.98);
+  transform-origin: top left;
+  transition: opacity 180ms ease, transform 220ms ease, visibility 0s linear 220ms;
+}
+
+.site-nav-menu[open] > .site-nav-dropdown {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition-delay: 0s;
+}
+
+.site-nav-menu.is-closing > .site-nav-dropdown {
+  opacity: 0;
+  visibility: visible;
+  transform: translateY(8px) scale(0.98);
+  transition-delay: 0s;
+}
+
+.site-nav-dropdown::before {
+  position: absolute;
+  top: -14px;
+  right: 0;
+  left: 0;
+  height: 14px;
+  content: "";
 }
 
 .site-nav-dropdown a {
   padding: 8px 10px;
   border-radius: 7px;
   white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
 .site-nav-dropdown a:hover {
@@ -1207,8 +1240,9 @@ body.menu-open {
     z-index: 22;
   }
 
-  .has-mobile-navigation .brand-logo-link {
-    display: none;
+  .menu-toggle:not([hidden]) {
+    z-index: 22;
+    margin-left: auto;
   }
 
   .has-mobile-navigation .menu-toggle:not([hidden]) {
@@ -1243,6 +1277,10 @@ body.menu-open {
     border-radius: 0;
     background: transparent;
     box-shadow: none;
+  }
+
+  .site-nav-dropdown::before {
+    display: none;
   }
 
   .site-nav-dropdown a {

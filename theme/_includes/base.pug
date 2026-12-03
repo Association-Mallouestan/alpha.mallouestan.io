@@ -47,19 +47,19 @@ html(lang="fr")
         .brand
           a.brand-logo-link(href="/" aria-label="Accueil du Mallouestan")
             img.brand-logo(src="/assets/images/mallouestan-logo.jpg" alt="")
-          button.menu-toggle(
-            type="button"
-            aria-expanded="false"
-            aria-controls="primary-navigation"
-            aria-label="Ouvrir le menu"
-            data-menu-toggle
-            hidden
-          )
-            img.brand-logo(src="/assets/images/mallouestan-logo.jpg" alt="")
-            span.menu-toggle-bars(aria-hidden="true")
-              span
-              span
           a.brand-name(href="/") Le Mallouestan
+        button.menu-toggle(
+          type="button"
+          aria-expanded="false"
+          aria-controls="primary-navigation"
+          aria-label="Ouvrir le menu"
+          data-menu-toggle
+          hidden
+        )
+          img.brand-logo(src="/assets/images/mallouestan-logo.jpg" alt="")
+          span.menu-toggle-bars(aria-hidden="true")
+            span
+            span
         nav#primary-navigation.site-nav(aria-label="Navigation principale")
           each item in navigation.items
             if item.submenu
