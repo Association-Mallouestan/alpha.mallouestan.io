@@ -14,6 +14,7 @@ html(lang="fr")
     script(src="/assets/theme/js/service-worker-loader.js" defer)
     script(src="/assets/theme/js/navigation.js" defer)
     script(src="/assets/theme/js/home-carousels.js" defer)
+    script(src="/assets/theme/js/article-image-viewer.js" defer)
     script(src="/assets/front/register-service-worker.js" defer)
 
   body
@@ -88,3 +89,14 @@ html(lang="fr")
           span.brand-name Le Mallouestan
         p Un lieu de vie collectif à Souleuvre-en-Bocage.
         span.footer-note © #{new Date().getFullYear()} Le Mallouestan
+
+    dialog.article-image-viewer(
+      data-image-viewer
+      aria-label="Photo en grand format"
+    )
+      button.article-image-viewer-close(
+        type="button"
+        data-image-viewer-close
+        aria-label="Fermer la photo"
+      ) ×
+      img(data-image-viewer-image alt="")
