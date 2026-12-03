@@ -12,7 +12,7 @@ description: Le lundi 22 et mardi 23 juin, on te propose une formation de deux j
 location: mallouestan
 cover-picture: "/assets/images/activities/group-course-alt.jpg"
 
-categories:
+tags:
     - formations-stages
 ---
 

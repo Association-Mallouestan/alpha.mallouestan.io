@@ -1,0 +1,35 @@
+items:
+  - title: Accueil
+    url: /
+  - title: Nous découvrir
+    submenu:
+      - title: Nos rencontres
+        url: /events/
+      - title: Nos objectifs
+        url: /t/objectifs/
+      - title: Formations/stages à venir
+        url: /evenements/formations-stages/
+      - title: Nos newsletters
+        url: /t/newsletters/
+      - title: Rencontres passées
+        url: /events/past/
+  - title: Ressources
+    submenu:
+      - title: Techniques
+        url: /t/techniques/
+      - title: Socle théorique
+        url: /t/fondamentaux/
+      - title: Sujets spécifiques
+        url: /t/specifique/
+      - title: Archives
+        url: /t/archive/
+      - title: Externes
+        url: /t/externe/
+  - title: Séjour et visite
+    submenu:
+      - title: Guide de visite
+        url: /r/guide-de-visite/
+      - title: Charte
+        url: /r/charte-principale/
+      - title: Nous contacter
+        url: /contact/

@@ -5,6 +5,13 @@ permalink: /events/:slug
 layout: event
 sortBy: startDate
 date-split: startDate
+tag-listing:
+  path: evenements
+  layout: event-list
+  tags:
+    formations-stages:
+      title: Formations et stages à venir
+      description: Les prochaines formations et les prochains stages proposés au Mallouestan.
 listing:
   path: events
   layout: event-list

@@ -4,6 +4,8 @@ output: true
 permalink: /r/:slug
 layout: article
 date-prefixed: true
+sortBy: date
+sortOrder: desc
 tag-listing:
   path: t
   layout: tag-list

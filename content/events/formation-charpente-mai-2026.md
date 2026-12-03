@@ -12,7 +12,7 @@ description: Du 14 au 17 mai, on te propose une formation sur 4 jours pour appre
 location: mallouestan
 cover-picture: "/assets/images/activities/carpentry.jpg"
 
-categories:
+tags:
     - formations-stages
 ---
 

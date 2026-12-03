@@ -9,7 +9,7 @@ description: Rejoins-nous le samedi et dimanche 28 et 29 novembre 2026 pour un s
 location: ecole_danse
 cover-picture: "/assets/images/activities/group-dancing.jpg"
 
-categories:
+tags:
     - formations-stages
 ---
 

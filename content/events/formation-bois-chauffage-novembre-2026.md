@@ -12,7 +12,7 @@ description: Du 14 au 15 novembre, on te propose une formation sur 2 jours pour 
 location: mallouestan
 cover-picture: "/assets/images/events/izzy-balade-brume.jpg"
 
-categories:
+tags:
     - formations-stages
 ---
 

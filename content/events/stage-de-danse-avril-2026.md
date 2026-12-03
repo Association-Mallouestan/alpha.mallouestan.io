@@ -9,7 +9,7 @@ description: Rejoins-nous le samedi et dimanche 25 et 26 avril 2026 pour un stag
 location: ecole_danse
 cover-picture: "/assets/images/activities/group-dancing.jpg"
 
-categories:
+tags:
     - formations-stages
 ---
 

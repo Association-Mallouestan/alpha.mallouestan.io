@@ -43,11 +43,15 @@ html(lang="fr")
           span.brand-mark M
           span.brand-name Mallouestan
         nav.site-nav(aria-label="Navigation principale")
-          a(href="/") Accueil
-          a(href="/ressources/") Ressources
-          a(href="/events/") Rencontres
-          a(href="/contact/") Contact
-        a.header-link(href="/contact/") Nous contacter
+          each item in navigation.items
+            if item.submenu
+              details.site-nav-menu
+                summary= item.title
+                .site-nav-dropdown
+                  each link in item.submenu
+                    a(href=link.url)= link.title
+            else
+              a(href=item.url)= item.title
 
     main#main-content
       block content
