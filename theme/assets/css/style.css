@@ -409,26 +409,33 @@ a {
 
 .menu-toggle-bars {
   position: absolute;
-  inset: 0;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 22px;
+  gap: 5px;
   pointer-events: none;
+  transform: translate(-50%, -50%);
 }
 
 .menu-toggle-bars span {
-  position: absolute;
-  right: 0;
-  left: 0;
-  height: 4px;
-  background: var(--paper);
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 180ms ease, opacity 180ms ease;
 }
 
-.menu-toggle-bars span:first-child {
-  top: 33.333%;
-  transform: translateY(-50%);
+.menu-toggle[aria-expanded=true] .menu-toggle-bars span:first-child {
+  transform: translateY(7px) rotate(45deg);
 }
 
-.menu-toggle-bars span:last-child {
-  top: 66.666%;
-  transform: translateY(-50%);
+.menu-toggle[aria-expanded=true] .menu-toggle-bars span:nth-child(2) {
+  opacity: 0;
+}
+
+.menu-toggle[aria-expanded=true] .menu-toggle-bars span:last-child {
+  transform: translateY(-7px) rotate(-45deg);
 }
 
 .menu-toggle:focus-visible {
