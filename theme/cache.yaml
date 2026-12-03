@@ -1,0 +1,19 @@
+cache-prefix: mallouestan-site-
+
+precache:
+  - /assets/theme/css/style.css
+  - /assets/theme/js/footnotes.js
+  - /assets/theme/js/service-worker-loader.js
+  - /assets/front/register-service-worker.js
+
+# Cache all pages in these configured collections in addition to sitemap pages.
+# Example: [articles, events]
+collections:
+  - pages
+
+# Maximum number of URLs taken from the sitemap for precaching.
+sitemap-page-limit: 108
+
+expiry:
+  default-seconds: 3600
+  images-seconds: 432000

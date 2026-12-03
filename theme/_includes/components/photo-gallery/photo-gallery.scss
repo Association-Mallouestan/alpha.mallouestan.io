@@ -1,0 +1,50 @@
+.photo-gallery {
+  padding-top: 48px;
+  border-top: 1px solid var(--line);
+}
+
+.photo-gallery h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+}
+
+.photo-gallery > p {
+  margin: 8px 0 25px;
+  color: var(--muted);
+}
+
+.photo-gallery-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photo-gallery-card {
+  margin: 0;
+}
+
+.photo-gallery-image {
+  width: 100%;
+  aspect-ratio: 1.25;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.photo-gallery-caption {
+  padding-top: 9px;
+  color: #5e665e;
+  font-size: 12px;
+}
+
+@media (max-width: 620px) {
+  .photo-gallery-list {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

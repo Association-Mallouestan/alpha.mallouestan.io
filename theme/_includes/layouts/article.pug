@@ -1,0 +1,69 @@
+extends ../base.pug
+
+block content
+  - const articleTitle = title || page.fileSlug.replace(/-/g, " ")
+  - const published = date ? new Date(date) : null
+  - const tagHue = tagData.find((tag) => Number.isFinite(tag.metadata.hue))?.metadata.hue
+  article.article-page(class=tagHue !== undefined ? "has-tag-hue" : null style=tagHue !== undefined ? `--tag-hue: ${tagHue}` : null)
+    header.article-header.shell--narrow
+      a.back-link(href="/r/") ← Back to the journal
+      p.eyebrow Journal
+      h1= articleTitle
+      if tagLinks.length
+        nav.article-tags(aria-label="Article topics")
+          span.article-tags-label Topics
+          each tag in tagLinks
+            a.tag-link(href=tag.url)= tag.name
+      .article-byline
+        if author
+          span= author
+        if published
+          time(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+    - const coverPicture = locals["cover-picture"]
+    if coverPicture
+      figure.article-cover.shell
+        img(src=coverPicture alt=articleTitle)
+    .article-content.shell--narrow.prose
+      != content
+    if folderData.length
+      section.course-playlist.shell--narrow(data-folder-playlist data-storage-key="fieldnotes:last-folder")
+        h2 Course materials
+        if folderData.length > 1
+          nav.course-playlist-folders(role="tablist" aria-label="Course folders")
+            each folder, index in folderData
+              button.course-playlist-folder(
+                type="button"
+                role="tab"
+                id=`folder-tab-${folder.slug}`
+                aria-controls=`folder-panel-${folder.slug}`
+                aria-selected=index === 0 ? "true" : "false"
+                data-folder-tab=folder.slug
+              )= folder.name
+        each folder, index in folderData
+          section.course-playlist-panel(
+            id=`folder-panel-${folder.slug}`
+            role="tabpanel"
+            aria-labelledby=folderData.length > 1 ? `folder-tab-${folder.slug}` : null
+            aria-label=folderData.length === 1 ? folder.name : null
+            tabindex="0"
+            data-folder-panel=folder.slug
+          )
+            h3= folder.name
+            p.course-playlist-count= `${folder.count} ${folder.count === 1 ? "resource" : "resources"}`
+            ol.course-playlist-items
+              each resource, resourceIndex in folder.resources
+                - const resourceUrl = resource.data["external-url"] || resource.url
+                - const externalTarget = resource.data["external-url"] ? "_blank" : null
+                li(class=resourceIndex === folder.currentIndex ? "is-current" : null)
+                  if resourceIndex === folder.currentIndex
+                    span(aria-current="page")= resource.data.title || resource.fileSlug.replace(/-/g, " ")
+                  else
+                    a(href=resourceUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= resource.data.title || resource.fileSlug.replace(/-/g, " ")
+            nav.course-playlist-navigation(aria-label=`Navigate ${folder.name} resources`)
+              if folder.previous
+                a(href=folder.previous.data["external-url"] || folder.previous.url target=folder.previous.data["external-url"] ? "_blank" : null rel=folder.previous.data["external-url"] ? "noopener noreferrer" : null) ← Previous
+              if folder.next
+                a(href=folder.next.data["external-url"] || folder.next.url target=folder.next.data["external-url"] ? "_blank" : null rel=folder.next.data["external-url"] ? "noopener noreferrer" : null) Next →
+    footer.article-footer.shell--narrow
+      a.back-link(href="/r/") ← More stories
+    script(src="/assets/theme/js/folder-playlist.js" defer)

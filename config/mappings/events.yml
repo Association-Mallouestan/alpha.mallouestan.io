@@ -1,0 +1,11 @@
+collection: events
+source: events
+output: true
+permalink: /events/:slug
+layout: event
+sortBy: startDate
+listing:
+  path: events
+  layout: event-list
+  pagination:
+    size: 12

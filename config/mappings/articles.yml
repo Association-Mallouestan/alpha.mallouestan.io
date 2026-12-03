@@ -1,0 +1,21 @@
+collection: articles
+source: articles
+output: true
+permalink: /r/:slug
+layout: article
+date-prefixed: true
+tag-listing:
+  path: r/tags
+  layout: tag-list
+  tags:
+    community:
+      description: Stories about the people, relationships, and shared work that help communities thrive.
+      hue: 148
+folder-listing:
+  path: r/folders
+  layout: folder-list
+listing:
+  path: r
+  layout: article-list
+  pagination:
+    size: 12

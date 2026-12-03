@@ -1,0 +1,27 @@
+title: NOTES FROM THE FIELD
+des: Sample reflections from community gatherings and shared projects.
+opinion:
+  - name: Workshop guest
+    dig: Demo contributor
+    img: /assets/theme/images/testimonial/user-thumb-one.jpg
+    comment: The clear prompts made it easier for everyone at our table to share an idea.
+  - name: Community organizer
+    dig: Demo collaborator
+    img: /assets/theme/images/testimonial/user-thumb-two.jpg
+    comment: Walking the route together helped us notice details we had missed in planning.
+  - name: Studio visitor
+    dig: Open studio guest
+    img: /assets/theme/images/testimonial/user-thumb-three.jpg
+    comment: It was helpful to see the sketches and questions behind the finished work.
+  - name: Project partner
+    dig: Demo collaborator
+    img: /assets/theme/images/testimonial/user-thumb-four.jpg
+    comment: The workshop gave our group a practical way to compare different perspectives.
+  - name: Event participant
+    dig: Demo contributor
+    img: /assets/theme/images/testimonial/user-thumb-five.jpg
+    comment: I left with a clearer idea of what we could try next as a community.
+  - name: Local maker
+    dig: Demo contributor
+    img: /assets/theme/images/testimonial/user-thumb-six.jpg
+    comment: The open studio made the creative process feel approachable and inviting.

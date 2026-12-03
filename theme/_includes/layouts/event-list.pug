@@ -1,0 +1,39 @@
+extends ../base.pug
+
+block content
+  - const events = [...(pagination.items || [])].sort((a, b) => new Date(a.data.startDate || 0) - new Date(b.data.startDate || 0))
+  - const formatDate = (value) => value ? new Date(value + "T00:00:00") : null
+  section.archive-page.shell
+    header.page-intro
+      p.eyebrow Gatherings
+      h1 Good things, together.
+      p.page-description Workshops, open studios, and small occasions to meet.
+
+    if events.length
+      .post-grid
+        each event in events
+          - const eventTitle = event.data.title || event.fileSlug.replace(/-/g, " ")
+          - const start = formatDate(event.data.startDate)
+          - const coverPicture = event.data["cover-picture"]
+          - const eventUrl = event.data["external-url"] || event.url
+          - const externalTarget = event.data["external-url"] ? "_blank" : null
+          article.post-card
+            if coverPicture
+              a.post-card-image(href=eventUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
+                img(src=coverPicture alt="" loading="lazy")
+            .post-card-body
+              if start
+                time.post-date(datetime=event.data.startDate)= start.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+              h2
+                a(href=eventUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= eventTitle
+              p.post-author A Fieldnotes gathering
+              a.text-link(href=eventUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`View ${eventTitle}`) View event <span aria-hidden="true">↗</span>
+    else
+      p.empty-state No events are scheduled yet.
+
+    if pagination.href.previous || pagination.href.next
+      nav.pagination(aria-label="Event pages")
+        if pagination.href.previous
+          a.button.button-secondary(href=pagination.href.previous) ← Earlier events
+        if pagination.href.next
+          a.button.button-secondary(href=pagination.href.next) More events →

@@ -1,0 +1,9 @@
+- title: Another External Example
+  cover-picture: /assets/images/blog/blog-post-02.jpg
+  tags:
+    - external
+    - community
+  date: 2024-06-01
+  author: Jane Smith
+  external-url: https://external.example.com/another-post
+  collection: articles

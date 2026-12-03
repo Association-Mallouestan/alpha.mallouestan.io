@@ -1,0 +1,6 @@
+collection: pages
+source: pages
+output: true
+permalink: /:slug
+layout: page
+index-as-root: true

@@ -1,0 +1,13 @@
+section.photo-gallery.shell(aria-labelledby="photo-gallery-title")
+  h2#photo-gallery-title= title
+  p= description
+  ul.photo-gallery-list
+    each photo in photos
+      li.photo-gallery-item
+        figure.photo-gallery-card
+          img.photo-gallery-image(
+            src=photo.src
+            alt=photo.alt
+            loading="lazy"
+          )
+          figcaption.photo-gallery-caption= photo.caption

@@ -1,0 +1,61 @@
+doctype html
+html(lang="en")
+  head
+    meta(charset="utf-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1")
+    meta(name="theme-color" content="#f5f4ef")
+    title= title ? `${title} | Fieldnotes` : "Fieldnotes — A journal for curious minds"
+    link(href="/assets/theme/css/style.css" rel="stylesheet")
+    script(src="/assets/theme/js/footnotes.js" defer)
+    script(src="/assets/theme/js/service-worker-loader.js" defer)
+    script(src="/assets/front/register-service-worker.js" defer)
+
+  body
+    #precache-loader.site-loader(hidden aria-hidden="true")
+      .site-loader-panel
+        .loader-visual(aria-hidden="true")
+          .loader-orbit
+          .loader-core F
+        p.loader-eyebrow First visit setup
+        h2 Making room for reading.
+        p#precache-message.loader-message(aria-live="polite" aria-atomic="true") Preparing your pages and essentials for a faster, offline-friendly visit.
+        .loader-progress(
+          id="precache-progress"
+          role="progressbar"
+          aria-label="Preparing pages for offline reading"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow="0"
+        )
+          .loader-progress-track
+            span#precache-progress-fill
+        .loader-progress-meta
+          span#precache-count Starting cache…
+          span#precache-percent 0%
+        p.loader-footnote Stay here for a moment. We’ll take you straight in.
+
+    a.skip-link(href="#main-content") Skip to content
+
+    header.site-header
+      .shell.header-inner
+        a.brand(href="/" aria-label="Fieldnotes home")
+          span.brand-mark F
+          span.brand-name Fieldnotes
+        nav.site-nav(aria-label="Main navigation")
+          a(href="/") Home
+          a(href="/r/") Journal
+          a(href="/events/") Events
+          a(href="/contact/") Contact
+        a.header-link(href="/contact/") Get in touch
+
+    main#main-content
+      block content
+        != content
+
+    footer.site-footer
+      .shell.footer-inner
+        a.brand(href="/" aria-label="Fieldnotes home")
+          span.brand-mark F
+          span.brand-name Fieldnotes
+        p A small journal for big ideas.
+        span.footer-note © #{new Date().getFullYear()} Fieldnotes Journal

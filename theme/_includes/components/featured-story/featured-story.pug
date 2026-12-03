@@ -1,0 +1,23 @@
+- const articles = [...(collections.articles || [])].sort((a, b) => new Date(b.data.date || 0) - new Date(a.data.date || 0))
+- const featured = articles[0]
+if featured
+  - const featuredTitle = featured.data.title || featured.fileSlug.replace(/-/g, " ")
+  - const featuredDate = featured.data.date ? new Date(featured.data.date) : null
+  - const featuredImage = featured.data["cover-picture"]
+  - const featuredUrl = featured.data["external-url"] || featured.url
+  - const externalTarget = featured.data["external-url"] ? "_blank" : null
+  section.featured-story.shell(aria-labelledby="featured-title")
+    .featured-image
+      if featuredImage
+        img(src=featuredImage alt=featuredTitle)
+      else
+        .image-placeholder
+    .featured-copy
+      p.eyebrow= eyebrow
+      h2#featured-title
+        a(href=featuredUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= featuredTitle
+      if featuredDate
+        time(datetime=featuredDate.toISOString().slice(0, 10))= featuredDate.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+      a.text-link(href=featuredUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)
+        = linkText
+        span(aria-hidden="true") ↗

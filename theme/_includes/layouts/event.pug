@@ -1,0 +1,20 @@
+extends ../base.pug
+
+block content
+  - const eventTitle = title || page.fileSlug.replace(/-/g, " ")
+  - const formatDate = (value) => new Date(value + "T00:00:00").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+  article.article-page
+    header.article-header.shell--narrow
+      a.back-link(href="/events/") ← Back to events
+      p.eyebrow Gatherings
+      h1= eventTitle
+      p.event-dates
+        time(datetime=startDate)= formatDate(startDate)
+        span.date-separator —
+        time(datetime=endDate)= formatDate(endDate)
+    - const coverPicture = locals["cover-picture"]
+    if coverPicture
+      figure.article-cover.shell
+        img(src=coverPicture alt=eventTitle)
+    .article-content.shell--narrow.prose
+      != content

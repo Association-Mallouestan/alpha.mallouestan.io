@@ -1,0 +1,8 @@
+extends ../base.pug
+
+block content
+  section.page-intro.shell
+    p.eyebrow= eyebrow || "Fieldnotes"
+    h1= title || "A collection of notes"
+  .page-content.shell.prose
+    != content

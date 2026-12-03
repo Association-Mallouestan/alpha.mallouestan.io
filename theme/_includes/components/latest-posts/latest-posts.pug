@@ -1,0 +1,33 @@
+- const articles = [...(collections.articles || [])].sort((a, b) => new Date(b.data.date || 0) - new Date(a.data.date || 0))
+- const recentArticles = articles.slice(1, Number(count || 3) + 1)
+section.latest-section.shell(aria-labelledby="latest-title")
+  .section-heading
+    div
+      p.eyebrow= eyebrow
+      h2#latest-title= title
+    a.text-link(href="/r/")
+      = linkText
+      span(aria-hidden="true") ↗
+  if recentArticles.length
+    .post-grid.post-grid--home
+      each article in recentArticles
+        - const articleTitle = article.data.title || article.fileSlug.replace(/-/g, " ")
+        - const published = article.data.date ? new Date(article.data.date) : null
+        - const coverPicture = article.data["cover-picture"]
+        - const articleUrl = article.data["external-url"] || article.url
+        - const externalTarget = article.data["external-url"] ? "_blank" : null
+        article.post-card
+          if coverPicture
+            a.post-card-image(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
+              img(src=coverPicture alt="" loading="lazy")
+          .post-card-body
+            if published
+              time.post-date(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+            h3
+              a(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= articleTitle
+            p.post-author= article.data.author || "Fieldnotes"
+            a.text-link(href=articleUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Read ${articleTitle}`)
+              | Read story
+              span(aria-hidden="true") ↗
+  else
+    p.empty-state New stories are on their way.
