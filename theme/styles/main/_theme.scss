@@ -392,6 +392,18 @@ a {
   gap: 22px;
 }
 
+.event-month-group + .event-month-group {
+  margin-top: 44px;
+}
+
+.event-month-heading {
+  margin: 0 0 20px;
+  font-family: var(--serif);
+  font-size: clamp(30px, 3.4vw, 42px);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
 .post-card {
   overflow: hidden;
   border: 1px solid var(--line);
