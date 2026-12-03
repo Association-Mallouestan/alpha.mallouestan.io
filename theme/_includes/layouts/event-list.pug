@@ -1,13 +1,15 @@
 extends ../base.pug
 
 block content
-  - const events = [...(pagination.items || [])].sort((a, b) => new Date(a.data.startDate || 0) - new Date(b.data.startDate || 0))
+  - const events = pagination.items || []
+  - const pastEventsPage = page.url.startsWith("/events/past")
   - const formatDate = (value) => value ? new Date(value + "T00:00:00") : null
   section.archive-page.shell
     header.page-intro
       p.eyebrow Gatherings
-      h1 Good things, together.
-      p.page-description Workshops, open studios, and small occasions to meet.
+      h1= pastEventsPage ? "Past gatherings." : "Good things, together."
+      p.page-description= pastEventsPage ? "A look back at gatherings, workshops, and shared moments." : "Workshops, open studios, and small occasions to meet."
+      a.text-link(href=pastEventsPage ? "/events/" : "/events/past/")= pastEventsPage ? "Upcoming events" : "Past events"
 
     if events.length
       .post-grid
@@ -31,11 +33,11 @@ block content
               p.post-author A Fieldnotes gathering
               a.text-link(href=eventUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`View ${eventTitle}`) View event <span aria-hidden="true">↗</span>
     else
-      p.empty-state No events are scheduled yet.
+      p.empty-state= pastEventsPage ? "No past events to show yet." : "No events are scheduled yet."
 
     if pagination.href.previous || pagination.href.next
       nav.pagination(aria-label="Event pages")
         if pagination.href.previous
-          a.button.button-secondary(href=pagination.href.previous) ← Earlier events
+          a.button.button-secondary(href=pagination.href.previous)= pastEventsPage ? "← Newer events" : "← Earlier events"
         if pagination.href.next
-          a.button.button-secondary(href=pagination.href.next) More events →
+          a.button.button-secondary(href=pagination.href.next)= pastEventsPage ? "Older events →" : "Later events →"

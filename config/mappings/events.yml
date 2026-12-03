@@ -4,8 +4,16 @@ output: true
 permalink: /events/:slug
 layout: event
 sortBy: startDate
+date-split: startDate
 listing:
   path: events
   layout: event-list
   pagination:
     size: 12
+    generatePageOnEmptyData: true
+past-listing:
+  path: events/past
+  layout: event-list
+  pagination:
+    size: 12
+    generatePageOnEmptyData: true
