@@ -1,0 +1,101 @@
+name: Publish Google Drive content to GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: google-drive-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_CONTENT_FOLDER_ID }}
+      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Check Google Drive credentials
+        run: |
+          if [ -z "$GOOGLE_SERVICE_ACCOUNT_JSON" ] || [ -z "$GOOGLE_DRIVE_FOLDER_ID" ]; then
+            echo "Missing GOOGLE_SERVICE_ACCOUNT_JSON or GOOGLE_DRIVE_CONTENT_FOLDER_ID repository secret."
+            echo "See .github/GOOGLE_DRIVE_SETUP.md before running this workflow."
+            exit 1
+          fi
+
+      - name: Authenticate to Google Drive
+        id: google-auth
+        uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/drive.readonly
+
+      - name: Fetch content from Google Drive
+        env:
+          GOOGLE_ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
+          GOOGLE_DRIVE_REPLACE_CONTENT: "true"
+        run: |
+          node .github/scripts/sync-google-drive.mjs
+
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Checkout Benchpress build sources
+        uses: actions/checkout@v6
+        with:
+          repository: Association-Mallouestan/benchpress
+          ref: main
+          path: benchpress-builder
+
+      - name: Build the Benchpress image
+        run: docker build --tag benchpress-pages-builder "$GITHUB_WORKSPACE/benchpress-builder"
+
+      - name: Generate static site with the local Benchpress image
+        run: |
+          mkdir -p _site
+          docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --volume "$GITHUB_WORKSPACE/content:/app/content:ro" \
+            --volume "$GITHUB_WORKSPACE/config:/app/config:ro" \
+            --volume "$GITHUB_WORKSPACE/theme:/app/theme" \
+            --volume "$GITHUB_WORKSPACE/_site:/app/_site" \
+            --env SITE_BASE_PATH="/${{ github.event.repository.name }}" \
+            benchpress-pages-builder npm run build
+
+      - name: Verify static site
+        run: |
+          test -f _site/index.html
+          test -f _site/assets/theme/css/style.css
+
+      - name: Upload Pages artifact
+        id: pages-artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          name: github-pages
+          path: _site
+          retention-days: 1
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
