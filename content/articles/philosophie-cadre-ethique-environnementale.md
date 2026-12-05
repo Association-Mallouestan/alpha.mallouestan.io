@@ -8,11 +8,8 @@ tags:
 cover-picture: /assets/images/ressources/sauvage.jpg
 author: mallouestan
 
-playlist: 
-  name: Textes théoriques
-  by_tag:
-    - fondamentaux
-    - vision
+folders:
+  - cadre-theorique
 ---
 
 ### 1. Avant propos 

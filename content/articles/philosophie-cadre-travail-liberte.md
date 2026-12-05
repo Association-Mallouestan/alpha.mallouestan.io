@@ -9,11 +9,8 @@ tags:
 cover-picture: /assets/images/alternatives.jpg
 author: mallouestan
 
-playlist: 
-  name: Textes théoriques
-  by_tag:
-    - fondamentaux
-    - vision
+folders:
+  - cadre-theorique
 ---
 
 ### 1. Pourquoi parler de travail et de liberté?

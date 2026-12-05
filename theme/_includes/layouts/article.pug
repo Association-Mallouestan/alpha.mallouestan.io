@@ -27,8 +27,8 @@ block content
       != content
     if folderData.length
       section.course-playlist.shell--narrow(data-folder-playlist data-storage-key="fieldnotes:last-folder")
-        h2 Ressources de la formation
         if folderData.length > 1
+          h2 Cette ressource existe dans les dossiers suivants
           nav.course-playlist-folders(role="tablist" aria-label="Dossiers de formation")
             each folder, index in folderData
               button.course-playlist-folder(
@@ -38,7 +38,7 @@ block content
                 aria-controls=`folder-panel-${folder.slug}`
                 aria-selected=index === 0 ? "true" : "false"
                 data-folder-tab=folder.slug
-              )= folder.name
+              )= folderData[0].metadata[folder.name] ? folderData[0].metadata[folder.name].title : folder.name
         each folder, index in folderData
           section.course-playlist-panel(
             id=`folder-panel-${folder.slug}`
@@ -48,7 +48,10 @@ block content
             tabindex="0"
             data-folder-panel=folder.slug
           )
-            h3= folder.name
+            if folderData[0].metadata[folder.name]
+              h3= folderData[0].metadata[folder.name].title || folder.name
+            else
+              h3= folder.name
             p.course-playlist-count= `${folder.count} ${folder.count === 1 ? "ressource" : "ressources"}`
             ol.course-playlist-items
               each resource, resourceIndex in folder.resources

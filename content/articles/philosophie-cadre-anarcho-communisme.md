@@ -8,11 +8,8 @@ tags:
 cover-picture: /assets/images/ressources/picnoir.jpg
 author: mallouestan
 
-playlist: 
-  name: Textes théoriques
-  by_tag:
-    - fondamentaux
-    - vision
+folders:
+  - cadre-theorique
   
 ---
 

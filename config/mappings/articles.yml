@@ -23,6 +23,13 @@ tag-listing:
 folder-listing:
   path: f
   layout: folder-list
+  folders:
+    cadre-theorique:
+      title: Cadre théorique
+      description: Le cadre théorique du Mallouestan.
+    charpente-4j-debutant-e:
+      title: "Formation 4J: Charpente débutant·e"
+      description: Le chantier de charpente 4J pour les débutant·e·s.
 listing:
   path: ressources
   layout: article-list

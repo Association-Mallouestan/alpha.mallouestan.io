@@ -2,11 +2,16 @@ extends ../base.pug
 
 block content
   - const resources = folderPage.resources || []
+  - const metadataPresent = folderPage.metadata && Object.keys(folderPage.metadata).length > 0
+  - const folderTitle = metadataPresent && folderPage.metadata.title || folderPage.name.replace(/-/g, " ")
+  - const folderDescription = metadataPresent && folderPage.metadata.description || "Les ressources de ce dossier."
+
   section.archive-page.shell
     header.page-intro
-      p.eyebrow Formation
-      h1= folderPage.name
-      p.page-description Les ressources de cette formation.
+      p.eyebrow Dossier
+      h1= folderTitle
+
+      p.page-description= folderDescription
 
     if resources.length
       .post-grid

@@ -14,11 +14,8 @@ message:
   icon: flame
   color: 218380
 
-playlist: 
-  name: Textes théoriques
-  by_tag:
-    - fondamentaux
-    - vision
+folders:
+  - cadre-theorique
 ---
 
 ### 1. Introduction

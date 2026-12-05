@@ -9,11 +9,8 @@ tags:
 cover-picture: /assets/images/ressources/galaxy.jpg
 author: mallouestan
 
-playlist: 
-  name: Textes théoriques
-  by_tag:
-    - fondamentaux
-    - vision
+folders:
+  - cadre-theorique
 ---
 
 ### Sommaire
