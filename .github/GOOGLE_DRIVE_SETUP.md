@@ -3,8 +3,9 @@
 Le workflow **Publish Google Drive content to GitHub Pages** récupère
 temporairement le contenu depuis Google Drive, construit le site avec l'image
 `ghcr.io/association-mallouestan/benchpress:latest`, puis le publie sur GitHub
-Pages. Le contenu Drive n'est jamais commit dans le dépôt. Le dossier Drive
-fourni doit reproduire l'arborescence attendue, par exemple :
+Pages. Les fichiers Markdown générés sont commités dans `content/` sur `main`,
+à l'exception de ceux des dossiers définis dans `cache.folders`. Le dossier
+Drive fourni doit reproduire l'arborescence attendue, par exemple :
 
 ```text
 content/
@@ -12,6 +13,11 @@ content/
 ├── images/
 └── pages/
 ```
+
+L'option `frontbatter-board-forced` dans `.github/connector-config.yml` est
+désactivée par défaut. Si elle vaut `true`, seuls les Google Docs qui commencent
+par un tableau de métadonnées sont importés ; les autres sont ignorés et ne
+sont ni commités dans `content/`, ni publiés.
 
 L'action exporte les Google Docs en Markdown, télécharge les fichiers ordinaires
 (WebP, PNG, PDF, etc.) et crée un commit seulement si un fichier a changé.
@@ -94,13 +100,14 @@ Les secrets `GOOGLE_SERVICE_ACCOUNT_JSON` et
   sont mis en minuscules, les accents sont retirés et les caractères spéciaux
   ou espaces sont remplacés par des tirets ; l'extension des fichiers est
   conservée. Les dossiers indiqués sous `cache.folders` dans
-  `.github/connector-config.yml` sont synchronisés avec rclone dans le cache
-  GitHub Actions, puis exclus de `content/`. Ils sont ajoutés au contenu de
-  construction afin que les mappings (par exemple `images` vers
-  `/assets/images`) continuent de fonctionner. Rclone compare les checksums
-  pour éviter de retélécharger les fichiers inchangés et supprime du cache les
-  fichiers retirés de Drive. Les autres fichiers restent synchronisés dans
-  `content/`.
+  `.github/connector-config.yml` (chemins relatifs au dossier racine Drive,
+  avec les noms tels qu'ils existent dans Drive, par exemple `images/`) sont
+  synchronisés avec rclone dans le cache GitHub Actions, puis exclus de
+  `content/`. Ils sont ajoutés au contenu de construction afin que les mappings
+  (par exemple `images` vers `/assets/images`) continuent de fonctionner.
+  Rclone compare les checksums pour éviter de retélécharger les fichiers
+  inchangés et supprime du cache les fichiers retirés de Drive. Les autres
+  fichiers restent synchronisés dans `content/`.
 - Chaque publication repart d'un dossier `content/` temporaire et vide : un
   élément supprimé de Drive disparaît donc de la publication suivante, sans
   modifier l'historique Git.

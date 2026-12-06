@@ -1,3 +1,5 @@
+frontbatter-board-forced: false
+
 code-mapping:
   # Every fenced block tagged `textporotype` becomes a component block.
   - source: textproto

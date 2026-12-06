@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -69,6 +69,19 @@ jobs:
           GOOGLE_DRIVE_REPLACE_CONTENT: "true"
         run: |
           node .github/scripts/sync-google-drive.mjs
+
+      - name: Commit synchronized Markdown content
+        if: github.ref == 'refs/heads/main'
+        run: |
+          node .github/scripts/stage-google-drive-markdown.mjs
+          if git diff --cached --quiet; then
+            echo "No Markdown content changes to commit."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "Sync Google Drive Markdown content"
+            git push origin HEAD:main
+          fi
 
       - name: Save Google Drive content cache
         uses: actions/cache/save@v4

@@ -41,6 +41,13 @@ try {
   if (error.code !== "ENOENT") throw error;
 }
 const codeMappings = parseCodeMappings(connectorConfig);
+const frontmatterBoardForcedMatch = connectorConfig.match(
+  /^frontbatter-board-forced:\s*(true|false)\s*(?:#.*)?$/mi,
+);
+if (/^frontbatter-board-forced:/mi.test(connectorConfig) && !frontmatterBoardForcedMatch) {
+  throw new Error("frontbatter-board-forced must be true or false.");
+}
+const frontmatterBoardForced = frontmatterBoardForcedMatch?.[1].toLowerCase() === "true";
 const flattenConfig = connectorConfig.match(/^flatten:\s*\r?\n((?:^[ \t].*(?:\r?\n|$))*)/m)?.[1] || "";
 const cacheConfig = connectorConfig.match(/^cache:\s*\r?\n((?:^[ \t].*(?:\r?\n|$))*)/m)?.[1] || "";
 const excludedFlattenPaths = new Set(configList(flattenConfig, "exclude"));
@@ -76,6 +83,7 @@ try {
 }
 const arrayFields = new Set(learnedArrayFields);
 console.log(`Loaded ${codeMappings.size} code language mapping(s).`);
+console.log(`Requiring a leading metadata table: ${frontmatterBoardForced}.`);
 console.log(`Keeping ${excludedFlattenPaths.size} path(s) unflattened.`);
 console.log(`Caching all files: ${cacheAllFiles}; rclone folders: ${cachedFolders.size}.`);
 
@@ -268,11 +276,13 @@ function cleanGoogleMarkdown(markdown) {
 
 function withFrontMatter(document, markdown, folderTags = []) {
   markdown = markdown.trimStart();
+  const tableFrontMatter = extractLeadingTableFrontMatter(markdown, arrayFields);
+  if (frontmatterBoardForced && !tableFrontMatter) return null;
+
   if (/^---\r?\n/.test(markdown)) {
     return coerceFrontMatterArrays(markdown, arrayFields).markdown.trimEnd();
   }
 
-  const tableFrontMatter = extractLeadingTableFrontMatter(markdown, arrayFields);
   // A table deliberately authored in the document is authoritative. The
   // repository registry is only a fallback for documents without front matter.
   const metadata = tableFrontMatter?.metadata || contentMetadata[document.id] || {};
@@ -376,31 +386,26 @@ async function syncFolder(currentFolderId, relativeDirectory, usedPaths, sourceD
     if (file.mimeType === googleDocumentMimeType) {
       const sourceRelativePath = path.join(relativeDirectory, `${safeName}.md`);
       let relativePath = flattenPath(sourceRelativePath);
-      
-      
       if (usedPaths.has(relativePath)) relativePath = path.join(relativeDirectory, `${safeName}-${file.id.slice(-8)}.md`);
       usedPaths.add(relativePath);
-      
 
-      const changed = await writeTheFile(
-        insideContent(relativePath),
-        withFrontMatter(
-          file,
-          replaceCodeFenceLanguages(
-            cleanGoogleMarkdown(
-              await getCachedDriveContent(
-                file,
-                relativePath,
-                "Google Doc",
-                () => exportMarkdown(file.id),
-              ),
-            ),
-            codeMappings,
-          ),
-          flattenFolderTags(sourceRelativePath),
-        ),
+      const sourceMarkdown = await getCachedDriveContent(
+        file,
+        relativePath,
+        "Google Doc",
+        () => exportMarkdown(file.id),
       );
-      console.log(`${changed ? "Updated" : "Unchanged"} ${relativePath}`);
+      const content = withFrontMatter(
+        file,
+        replaceCodeFenceLanguages(cleanGoogleMarkdown(sourceMarkdown), codeMappings),
+        flattenFolderTags(sourceRelativePath),
+      );
+      if (content === null) {
+        console.log(`Ignored ${relativePath}: no leading metadata table.`);
+      } else {
+        const changed = await writeTheFile(insideContent(relativePath), content);
+        console.log(`${changed ? "Updated" : "Unchanged"} ${relativePath}`);
+      }
       continue;
     }
 
