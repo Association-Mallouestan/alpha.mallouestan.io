@@ -1,30 +1,12 @@
-import { lstat, mkdir, readFile, rm } from "node:fs/promises";
+import { lstat, mkdir, rm } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import path from "node:path";
+import { configList, connectorConfig, yamlBlock } from "./connector-config.mjs";
 
-const configFile = path.resolve(".github/connector-config.yml");
 const googleDriveCacheDirectory = path.resolve(".cache/google-drive");
 const fileCacheDirectory = path.join(googleDriveCacheDirectory, "files");
 const folderCacheDirectory = path.join(googleDriveCacheDirectory, "folders");
-const connectorConfig = await readFile(configFile, "utf8");
-const cacheConfig = connectorConfig.match(/^cache:\s*\r?\n((?:^[ \t].*(?:\r?\n|$))*)/m)?.[1] || "";
-
-function configList(config, key) {
-  const values = [];
-  let inList = false;
-
-  for (const line of config.split(/\r?\n/)) {
-    if (line.trim() === `${key}:`) {
-      inList = true;
-    } else if (inList && /^\S/.test(line)) {
-      inList = false;
-    } else if (inList) {
-      const item = line.match(/^\s*-\s*(.*?)\s*$/);
-      if (item) values.push(item[1].trim().replace(/^["']|["']$/g, ""));
-    }
-  }
-  return values;
-}
+const cacheConfig = yamlBlock(await connectorConfig("google-drive"), "cache");
 
 function normalizeFolder(folder) {
   const segments = folder

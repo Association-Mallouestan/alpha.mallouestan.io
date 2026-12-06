@@ -1,29 +1,63 @@
-import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import { createSign } from "node:crypto";
 import path from "node:path";
 import {
   coerceFrontMatterArrays,
   extractLeadingTableFrontMatter,
 } from "./google-drive-frontmatter.mjs";
 import { parseCodeMappings, replaceCodeFenceLanguages } from "./code-fence-mapping.mjs";
+import { configList, configValue, connectorConfig, yamlBlock } from "./connector-config.mjs";
 
 const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID?.trim();
-const accessToken = process.env.GOOGLE_ACCESS_TOKEN?.trim();
+const serviceAccountJson = process.env.GOOGLE_SERVICE_ACCOUNT_JSON?.trim();
 const replaceContent = process.env.GOOGLE_DRIVE_REPLACE_CONTENT === "true";
 const contentDirectory = path.resolve("content");
 const googleDriveCacheDirectory = path.resolve(".cache/google-drive");
 const cacheDirectory = path.join(googleDriveCacheDirectory, "files");
 const folderCacheDirectory = path.join(googleDriveCacheDirectory, "folders");
+const fallbackCacheDirectory = path.join(googleDriveCacheDirectory, "content-fallback");
+const embeddedImagesDirectory = path.join(googleDriveCacheDirectory, "embedded-images");
 const buildContentDirectory = path.resolve(".cache/google-drive-build-content");
 const metadataFile = path.resolve(".github/google-drive-content-metadata.json");
 const cacheMetadataFile = path.join(googleDriveCacheDirectory, "metadata.json");
+const embeddedImagesMetadataFile = path.join(googleDriveCacheDirectory, "embedded-images.json");
 const arrayFieldsFile = path.join(googleDriveCacheDirectory, "array-fields.json");
-const connectorConfigFile = path.resolve(".github/connector-config.yml");
 const googleDocumentMimeType = "application/vnd.google-apps.document";
+const googlePresentationMimeType = "application/vnd.google-apps.presentation";
 const googleFolderMimeType = "application/vnd.google-apps.folder";
 
-if (!folderId || !accessToken) {
-  throw new Error("GOOGLE_DRIVE_FOLDER_ID and GOOGLE_ACCESS_TOKEN are required.");
+if (!folderId || !serviceAccountJson) {
+  throw new Error("GOOGLE_DRIVE_FOLDER_ID and GOOGLE_SERVICE_ACCOUNT_JSON are required.");
 }
+
+function base64url(value) {
+  return Buffer.from(value).toString("base64url");
+}
+
+async function googleAccessToken() {
+  const credentials = JSON.parse(serviceAccountJson);
+  const now = Math.floor(Date.now() / 1000);
+  const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claim = base64url(JSON.stringify({
+    iss: credentials.client_email,
+    scope: "https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/documents.readonly https://www.googleapis.com/auth/presentations.readonly",
+    aud: credentials.token_uri,
+    iat: now,
+    exp: now + 3600,
+  }));
+  const signer = createSign("RSA-SHA256");
+  signer.update(`${header}.${claim}`);
+  const assertion = `${header}.${claim}.${signer.sign(credentials.private_key, "base64url")}`;
+  const response = await fetch(credentials.token_uri, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
+  });
+  if (!response.ok) throw new Error(`Google OAuth returned ${response.status}: ${await response.text()}`);
+  return (await response.json()).access_token;
+}
+
+const accessToken = await googleAccessToken();
 
 await mkdir(googleDriveCacheDirectory, { recursive: true });
 
@@ -34,22 +68,12 @@ try {
   if (error.code !== "ENOENT") throw error;
 }
 
-let connectorConfig = "";
-try {
-  connectorConfig = await readFile(connectorConfigFile, "utf8");
-} catch (error) {
-  if (error.code !== "ENOENT") throw error;
-}
-const codeMappings = parseCodeMappings(connectorConfig);
-const frontmatterBoardForcedMatch = connectorConfig.match(
-  /^frontbatter-board-forced:\s*(true|false)\s*(?:#.*)?$/mi,
-);
-if (/^frontbatter-board-forced:/mi.test(connectorConfig) && !frontmatterBoardForcedMatch) {
-  throw new Error("frontbatter-board-forced must be true or false.");
-}
-const frontmatterBoardForced = frontmatterBoardForcedMatch?.[1].toLowerCase() === "true";
-const flattenConfig = connectorConfig.match(/^flatten:\s*\r?\n((?:^[ \t].*(?:\r?\n|$))*)/m)?.[1] || "";
-const cacheConfig = connectorConfig.match(/^cache:\s*\r?\n((?:^[ \t].*(?:\r?\n|$))*)/m)?.[1] || "";
+const googleConfig = await connectorConfig("google-drive");
+const codeMappings = parseCodeMappings(googleConfig);
+const slidesEnabled = configValue(googleConfig, "slides") === "true";
+const frontmatterBoardForced = configValue(googleConfig, "frontmatter-table-required") === "true";
+const flattenConfig = yamlBlock(googleConfig, "flatten");
+const cacheConfig = yamlBlock(googleConfig, "cache");
 const excludedFlattenPaths = new Set(configList(flattenConfig, "exclude"));
 const cacheFolderPaths = configList(cacheConfig, "folders").map((folder) => {
   const segments = folder.replace(/\\/g, "/").split("/").filter((segment) => segment && segment !== ".");
@@ -72,6 +96,13 @@ try {
   if (error.code !== "ENOENT") throw error;
 }
 const nextCachedFiles = {};
+let previousEmbeddedImages = {};
+try {
+  previousEmbeddedImages = JSON.parse(await readFile(embeddedImagesMetadataFile, "utf8"));
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+const nextEmbeddedImages = {};
 let learnedArrayFields = [];
 try {
   learnedArrayFields = JSON.parse(await readFile(arrayFieldsFile, "utf8"));
@@ -83,6 +114,7 @@ try {
 }
 const arrayFields = new Set(learnedArrayFields);
 console.log(`Loaded ${codeMappings.size} code language mapping(s).`);
+console.log(`Importing Google Slides: ${slidesEnabled}.`);
 console.log(`Requiring a leading metadata table: ${frontmatterBoardForced}.`);
 console.log(`Keeping ${excludedFlattenPaths.size} path(s) unflattened.`);
 console.log(`Caching all files: ${cacheAllFiles}; rclone folders: ${cachedFolders.size}.`);
@@ -99,25 +131,6 @@ function safeSegment(value, fallback, preserveExtension = false) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
   return slug ? `${slug}${extension}` : fallback;
-}
-
-function configList(config, key) {
-  const lines = config.split(/\r?\n/);
-  const values = [];
-  let inList = false;
-
-  for (const line of lines) {
-    if (line.trim() === `${key}:`) {
-      inList = true;
-      continue;
-    }
-    if (!inList) continue;
-    if (line.trim().startsWith("#") || line.trim() === "") continue;
-    if (/^\S/.test(line)) break;
-    const item = line.match(/^\s*-\s*(.*?)\s*$/);
-    if (item) values.push(item[1].trim().replace(/^["']|["']$/g, ""));
-  }
-  return values;
 }
 
 function flattenPath(relativePath) {
@@ -160,6 +173,26 @@ async function copyCachedDirectory(source, destination) {
       await cp(sourcePath, destinationPath);
     } else {
       throw new Error(`Unsupported cached entry type: ${sourcePath}`);
+    }
+  }
+}
+
+async function copyMissingDirectory(source, destination) {
+  await mkdir(destination, { recursive: true });
+  for (const entry of await readdir(source, { withFileTypes: true })) {
+    const safeName = safeSegment(entry.name, entry.name, entry.isFile());
+    const sourcePath = path.join(source, entry.name);
+    const destinationPath = path.join(destination, safeName);
+    if (entry.isDirectory()) {
+      await copyMissingDirectory(sourcePath, destinationPath);
+      continue;
+    }
+    if (!entry.isFile()) continue;
+    try {
+      await stat(destinationPath);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      await cp(sourcePath, destinationPath);
     }
   }
 }
@@ -215,6 +248,14 @@ function insideCache(relativePath) {
   return destination;
 }
 
+function insideEmbeddedImagesCache(relativePath) {
+  const destination = path.resolve(embeddedImagesDirectory, relativePath);
+  if (destination !== embeddedImagesDirectory && !destination.startsWith(`${embeddedImagesDirectory}${path.sep}`)) {
+    throw new Error(`Unsafe embedded image cache path: ${relativePath}`);
+  }
+  return destination;
+}
+
 async function driveRequest(url) {
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -265,6 +306,190 @@ async function downloadFile(fileId) {
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
   );
   return Buffer.from(await response.arrayBuffer());
+}
+
+function embeddedImageExtension(contentType) {
+  const mimeType = contentType?.split(";", 1)[0].toLowerCase();
+  return {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/gif": "gif",
+    "image/webp": "webp",
+    "image/svg+xml": "svg",
+  }[mimeType] || "png";
+}
+
+function inlineObjectIds(content = []) {
+  const ids = [];
+  for (const element of content) {
+    for (const part of element.paragraph?.elements || []) {
+      if (part.inlineObjectElement?.inlineObjectId) ids.push(part.inlineObjectElement.inlineObjectId);
+    }
+    for (const row of element.table?.tableRows || []) {
+      for (const cell of row.tableCells || []) ids.push(...inlineObjectIds(cell.content));
+    }
+    if (element.tableOfContents?.content) ids.push(...inlineObjectIds(element.tableOfContents.content));
+  }
+  return ids;
+}
+
+async function documentInlineImages(file) {
+  const existing = previousEmbeddedImages[file.id];
+  if (existing?.modifiedTime === file.modifiedTime) {
+    const available = await Promise.all(existing.images.map(async ({ relativePath }) => {
+      try {
+        await stat(insideEmbeddedImagesCache(relativePath));
+        return true;
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+        return false;
+      }
+    }));
+    if (available.every(Boolean)) {
+      nextEmbeddedImages[file.id] = existing;
+      return existing.images;
+    }
+  }
+
+  const response = await driveRequest(
+    `https://docs.googleapis.com/v1/documents/${encodeURIComponent(file.id)}`,
+  );
+  const document = await response.json();
+  const objectIds = inlineObjectIds(document.body?.content);
+  const images = [];
+
+  for (const [index, objectId] of objectIds.entries()) {
+    const contentUri = document.inlineObjects?.[objectId]?.inlineObjectProperties?.embeddedObject?.imageProperties?.contentUri;
+    if (!contentUri) continue;
+    const imageResponse = await driveRequest(contentUri);
+    const extension = embeddedImageExtension(imageResponse.headers.get("content-type"));
+    const sourcePath = path.posix.join(
+      "images",
+      path.posix.dirname(file.sourcePath),
+      path.posix.basename(file.sourcePath, ".md"),
+      `image-${index + 1}.${extension}`,
+    ).replace(/^images\/\.\//, "images/");
+    const relativePath = sourcePath.split("/").filter((segment) => segment !== ".").join("/");
+    await writeTheFile(insideEmbeddedImagesCache(relativePath), Buffer.from(await imageResponse.arrayBuffer()));
+    images.push({ relativePath });
+  }
+
+  nextEmbeddedImages[file.id] = { modifiedTime: file.modifiedTime, images };
+  return images;
+}
+
+function styledText(run) {
+  const style = run.style || {};
+  let text = run.content || "";
+  if (style.link?.url) text = `[${text}](${style.link.url})`;
+  if (style.bold) text = `**${text}**`;
+  if (style.italic) text = `*${text}*`;
+  if (style.strikethrough) text = `~~${text}~~`;
+  return text;
+}
+
+function slidesText(text = {}) {
+  const paragraphs = [];
+  let paragraph = { text: "", bullet: null };
+  for (const element of text.textElements || []) {
+    if (element.paragraphMarker) {
+      if (paragraph.text.trim()) paragraphs.push(paragraph);
+      paragraph = { text: "", bullet: element.paragraphMarker.bullet };
+    }
+    if (element.textRun) paragraph.text += styledText(element.textRun);
+  }
+  if (paragraph.text.trim()) paragraphs.push(paragraph);
+  return paragraphs.map(({ text, bullet }) => {
+    const line = text.trim();
+    return bullet ? `${"  ".repeat(bullet.nestingLevel || 0)}- ${line}` : line;
+  }).join("\n");
+}
+
+function slideElements(elements = []) {
+  return elements.flatMap((element) => element.elementGroup?.children ? slideElements(element.elementGroup.children) : [element]);
+}
+
+function slideImageElements(presentation) {
+  return presentation.slides.flatMap((slide) => slideElements(slide.pageElements).filter((element) => element.image?.contentUrl));
+}
+
+function slideTable(table) {
+  const rows = (table.tableRows || []).map((row) => row.tableCells.map((cell) =>
+    slidesText(cell.text).replace(/\n/g, " ").replace(/\|/g, "\\|"),
+  ));
+  if (!rows.length) return "";
+  return [
+    `| ${rows[0].join(" | ")} |`,
+    `| ${rows[0].map(() => "---").join(" | ")} |`,
+    ...rows.slice(1).map((row) => `| ${row.join(" | ")} |`),
+  ].join("\n");
+}
+
+async function slidesPresentation(fileId) {
+  const response = await driveRequest(`https://slides.googleapis.com/v1/presentations/${encodeURIComponent(fileId)}`);
+  return response.json();
+}
+
+async function presentationMarkdown(fileId) {
+  const presentation = await slidesPresentation(fileId);
+  let imageIndex = 0;
+  const slides = presentation.slides.map((slide, index) => {
+    const elements = slideElements(slide.pageElements);
+    const title = elements
+      .filter((element) => ["TITLE", "CENTERED_TITLE"].includes(element.shape?.placeholder?.type))
+      .map((element) => slidesText(element.shape.text))
+      .find(Boolean);
+    const text = elements
+      .filter((element) => element.shape?.text && !["TITLE", "CENTERED_TITLE"].includes(element.shape?.placeholder?.type))
+      .map((element) => slidesText(element.shape.text))
+      .filter(Boolean);
+    const tables = elements.map((element) => element.table && slideTable(element.table)).filter(Boolean);
+    const frontMatterTable = index === 0 ? tables.shift() : "";
+    const images = elements.filter((element) => element.image?.contentUrl).map((element) => {
+      imageIndex += 1;
+      return `![${element.title || element.description || `Image ${imageIndex}`}](https://slides-image.invalid/${imageIndex})`;
+    });
+    return [frontMatterTable, `## ${title || `Diapositive ${index + 1}`}`, ...text, ...tables, ...images]
+      .filter(Boolean).join("\n\n");
+  });
+  return slides.filter(Boolean).join("\n\n---\n\n");
+}
+
+async function presentationInlineImages(file) {
+  const existing = previousEmbeddedImages[file.id];
+  if (existing?.modifiedTime === file.modifiedTime) {
+    const available = await Promise.all(existing.images.map(async ({ relativePath }) => {
+      try { await stat(insideEmbeddedImagesCache(relativePath)); return true; }
+      catch (error) { if (error.code !== "ENOENT") throw error; return false; }
+    }));
+    if (available.every(Boolean)) {
+      nextEmbeddedImages[file.id] = existing;
+      return existing.images;
+    }
+  }
+
+  const presentation = await slidesPresentation(file.id);
+  const images = [];
+  for (const [index, element] of slideImageElements(presentation).entries()) {
+    const response = await driveRequest(element.image.contentUrl);
+    const extension = embeddedImageExtension(response.headers.get("content-type"));
+    const relativePath = path.posix.join(
+      "images", path.posix.dirname(file.sourcePath), path.posix.basename(file.sourcePath, ".md"), `image-${index + 1}.${extension}`,
+    ).replace(/^images\/\.\//, "images/");
+    await writeTheFile(insideEmbeddedImagesCache(relativePath), Buffer.from(await response.arrayBuffer()));
+    images.push({ relativePath });
+  }
+  nextEmbeddedImages[file.id] = { modifiedTime: file.modifiedTime, images };
+  return images;
+}
+
+function rewriteEmbeddedImageLinks(markdown, images) {
+  let imageIndex = 0;
+  return markdown.replace(/!\[([^\]]*)\]\((https?:\/\/[^)\s]+)(?:\s+"[^"]*")?\)/g, (image, alt, url) => {
+    if (!/(googleusercontent\.com|slides-image\.invalid)/i.test(url) || imageIndex >= images.length) return image;
+    const { relativePath } = images[imageIndex++];
+    return `![${alt}](/assets/${relativePath})`;
+  });
 }
 
 function cleanGoogleMarkdown(markdown) {
@@ -369,8 +594,9 @@ async function syncFolder(currentFolderId, relativeDirectory, usedPaths, sourceD
   const files = await listFolder(currentFolderId);
 
   for (const file of files) {
-    const isRegularFile =
-      file.mimeType !== googleFolderMimeType && file.mimeType !== googleDocumentMimeType;
+    const isDocument = file.mimeType === googleDocumentMimeType;
+    const isPresentation = slidesEnabled && file.mimeType === googlePresentationMimeType;
+    const isRegularFile = ![googleFolderMimeType, googleDocumentMimeType, googlePresentationMimeType].includes(file.mimeType);
     const safeName = safeSegment(file.name, file.id, isRegularFile);
     if (file.mimeType === googleFolderMimeType) {
       const folderPath = path.join(relativeDirectory, safeName).split(path.sep).join("/");
@@ -383,7 +609,7 @@ async function syncFolder(currentFolderId, relativeDirectory, usedPaths, sourceD
       continue;
     }
 
-    if (file.mimeType === googleDocumentMimeType) {
+    if (isDocument || isPresentation) {
       const sourceRelativePath = path.join(relativeDirectory, `${safeName}.md`);
       let relativePath = flattenPath(sourceRelativePath);
       if (usedPaths.has(relativePath)) relativePath = path.join(relativeDirectory, `${safeName}-${file.id.slice(-8)}.md`);
@@ -392,9 +618,12 @@ async function syncFolder(currentFolderId, relativeDirectory, usedPaths, sourceD
       const sourceMarkdown = await getCachedDriveContent(
         file,
         relativePath,
-        "Google Doc",
-        () => exportMarkdown(file.id),
+        isDocument ? "Google Doc" : "Google Slides",
+        () => isDocument ? exportMarkdown(file.id) : presentationMarkdown(file.id),
       );
+      const embeddedImages = isDocument
+        ? await documentInlineImages({ ...file, sourcePath: sourceRelativePath })
+        : presentationInlineImages({ ...file, sourcePath: sourceRelativePath });
       const content = withFrontMatter(
         file,
         replaceCodeFenceLanguages(cleanGoogleMarkdown(sourceMarkdown), codeMappings),
@@ -403,7 +632,10 @@ async function syncFolder(currentFolderId, relativeDirectory, usedPaths, sourceD
       if (content === null) {
         console.log(`Ignored ${relativePath}: no leading metadata table.`);
       } else {
-        const changed = await writeTheFile(insideContent(relativePath), content);
+        const changed = await writeTheFile(
+          insideContent(relativePath),
+          rewriteEmbeddedImageLinks(content, embeddedImages),
+        );
         console.log(`${changed ? "Updated" : "Unchanged"} ${relativePath}`);
       }
       continue;
@@ -430,6 +662,17 @@ async function syncFolder(currentFolderId, relativeDirectory, usedPaths, sourceD
 }
 
 if (replaceContent) {
+  await rm(fallbackCacheDirectory, { recursive: true, force: true });
+  await mkdir(fallbackCacheDirectory, { recursive: true });
+  for (const folder of cacheFolderPaths) {
+    const source = insideContent(folder);
+    try {
+      await cp(source, path.join(fallbackCacheDirectory, ...folder.split("/")), { recursive: true });
+      console.log(`Preserved ${folder} as an image-cache fallback.`);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
   console.log("Replacing the temporary content directory from Google Drive.");
   await rm(contentDirectory, { recursive: true, force: true });
 }
@@ -449,6 +692,9 @@ if (cacheAllFiles || Object.keys(previousCachedFiles).length > 0) {
   await writeFile(cacheMetadataFile, JSON.stringify(nextCachedFiles, null, 2));
 }
 
+await mkdir(embeddedImagesDirectory, { recursive: true });
+await writeFile(embeddedImagesMetadataFile, JSON.stringify(nextEmbeddedImages, null, 2));
+
 await rm(buildContentDirectory, { recursive: true, force: true });
 await mkdir(buildContentDirectory, { recursive: true });
 await cp(contentDirectory, buildContentDirectory, { recursive: true });
@@ -462,5 +708,13 @@ for (const folder of cacheFolderPaths) {
   await rm(destination, { recursive: true, force: true });
   await mkdir(path.dirname(destination), { recursive: true });
   await copyCachedDirectory(source, destination);
+  const fallback = path.resolve(fallbackCacheDirectory, ...folder.split("/"));
+  try {
+    await copyMissingDirectory(fallback, destination);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
 }
+await copyCachedDirectory(embeddedImagesDirectory, path.join(buildContentDirectory, "images"));
+await rm(fallbackCacheDirectory, { recursive: true, force: true });
 console.log("Google Drive content synchronization complete.");

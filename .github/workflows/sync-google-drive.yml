@@ -8,8 +8,8 @@ on:
 
 permissions:
   contents: read
-  pages: write
   id-token: write
+  pages: write
 
 concurrency:
   group: google-drive-sync-${{ github.ref }}
@@ -18,15 +18,19 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    env:
-      GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_CONTENT_FOLDER_ID }}
-      GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Read connector settings
+        id: connectors
+        run: node .github/scripts/connector-settings.mjs >> "$GITHUB_OUTPUT"
+
       - name: Check Google Drive credentials
+        if: steps.connectors.outputs.google_drive == 'true'
+        env:
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_CONTENT_FOLDER_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: |
           if [ -z "$GOOGLE_SERVICE_ACCOUNT_JSON" ] || [ -z "$GOOGLE_DRIVE_FOLDER_ID" ]; then
             echo "Missing GOOGLE_SERVICE_ACCOUNT_JSON or GOOGLE_DRIVE_CONTENT_FOLDER_ID repository secret."
@@ -34,18 +38,12 @@ jobs:
             exit 1
           fi
 
-      - name: Authenticate to Google Drive
-        id: google-auth
-        uses: google-github-actions/auth@v3
-        with:
-          credentials_json: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
-          token_format: access_token
-          access_token_scopes: https://www.googleapis.com/auth/drive.readonly
-
       - name: Setup rclone
+        if: steps.connectors.outputs.google_drive == 'true'
         uses: AnimMouse/setup-rclone@v1
 
       - name: Restore Google Drive content cache
+        if: steps.connectors.outputs.google_drive == 'true'
         uses: actions/cache/restore@v4
         with:
           path: .cache/google-drive
@@ -55,6 +53,7 @@ jobs:
             google-drive-images-${{ runner.os }}-${{ github.ref_name }}-
 
       - name: Sync configured folders with rclone
+        if: steps.connectors.outputs.google_drive == 'true'
         env:
           RCLONE_CONFIG_GDRIVE_TYPE: drive
           RCLONE_CONFIG_GDRIVE_SCOPE: drive.readonly
@@ -63,14 +62,23 @@ jobs:
         run: |
           node .github/scripts/sync-google-drive-cache.mjs
 
-      - name: Fetch content from Google Drive
+      - name: Load Git SSH key
+        if: steps.connectors.outputs.git == 'true'
+        uses: webfactory/ssh-agent@v0.9.1
+        with:
+          ssh-private-key: ${{ secrets.GIT_CONNECTOR_SSH_PRIVATE_KEY }}
+
+      - name: Synchronize configured content connectors
+        if: steps.connectors.outputs.google_drive == 'true' || steps.connectors.outputs.git == 'true' || steps.connectors.outputs.github == 'true'
         env:
-          GOOGLE_ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
+          GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_CONTENT_FOLDER_ID }}
+          GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           GOOGLE_DRIVE_REPLACE_CONTENT: "true"
-        run: |
-          node .github/scripts/sync-google-drive.mjs
+          GITHUB_CONNECTOR_TOKEN: ${{ secrets.GITHUB_CONNECTOR_TOKEN || github.token }}
+        run: node .github/scripts/sync-connectors.mjs
 
       - name: Save Google Drive content cache
+        if: steps.connectors.outputs.google_drive == 'true'
         uses: actions/cache/save@v4
         with:
           path: .cache/google-drive
@@ -86,11 +94,12 @@ jobs:
           repository: Association-Mallouestan/benchpress
           ref: main
           path: benchpress-builder
+          token: ${{ secrets.BENCHPRESS_REPOSITORY_TOKEN || github.token }}
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build the Benchpress image
+      - name: Build cached Benchpress image
         uses: docker/build-push-action@v6
         with:
           context: benchpress-builder
@@ -99,11 +108,7 @@ jobs:
           cache-from: type=gha,scope=benchpress-builder
           cache-to: type=gha,mode=max,scope=benchpress-builder
 
-      - name: Generate static site with the local Benchpress image
-        env:
-          GOOGLE_ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
-          GOOGLE_DRIVE_REPLACE_CONTENT: "true"
-          SITE_BASE_PATH: /${{ github.event.repository.name }}
+      - name: Generate static site
         run: |
           mkdir -p _site
           docker run --rm \

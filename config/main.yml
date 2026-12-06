@@ -1,1 +1,38 @@
 base-path: /alpha.mallouestan.io
+
+connectors:
+  google-drive:
+    enabled: true
+    priority: 10
+    slides: true
+    frontmatter-table-required: false
+    code-mapping:
+      - source: textproto
+        target: component
+      - sources: swift
+        target: glsl
+      - sources: xml
+        target: yaml
+    flatten:
+      exclude:
+        - images/
+      tag-accordingly: true
+    cache:
+      folders:
+        - images/
+
+  git:
+    enabled: false
+    priority: 20
+    repository: git@github.com:example/content.git
+    branch: main
+    source: content
+    destination: content
+
+  github:
+    enabled: false
+    priority: 30
+    repository: owner/content
+    branch: main
+    source: content
+    destination: content

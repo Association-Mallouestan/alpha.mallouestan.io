@@ -3,9 +3,9 @@
 Le workflow **Publish Google Drive content to GitHub Pages** récupère
 temporairement le contenu depuis Google Drive, construit le site avec l'image
 `ghcr.io/association-mallouestan/benchpress:latest`, puis le publie sur GitHub
-Pages. Les fichiers Markdown générés sont commités dans `content/` sur `main`,
-à l'exception de ceux des dossiers définis dans `cache.folders`. Le dossier
-Drive fourni doit reproduire l'arborescence attendue, par exemple :
+Pages. Le contenu synchronisé est temporaire : il sert à générer le site et
+n'est pas commité dans le dépôt. Le dossier Drive fourni doit reproduire
+l'arborescence attendue, par exemple :
 
 ```text
 content/
@@ -14,13 +14,13 @@ content/
 └── pages/
 ```
 
-L'option `frontbatter-board-forced` dans `.github/connector-config.yml` est
-désactivée par défaut. Si elle vaut `true`, seuls les Google Docs qui commencent
-par un tableau de métadonnées sont importés ; les autres sont ignorés et ne
-sont ni commités dans `content/`, ni publiés.
+L'option `connectors.google-drive.frontmatter-table-required` dans `config/main.yml`
+est désactivée par défaut. Si elle vaut `true`, seuls les Google Docs qui
+commencent par un tableau de métadonnées sont importés ; les autres sont
+ignorés et ne sont pas publiés.
 
-L'action exporte les Google Docs en Markdown, télécharge les fichiers ordinaires
-(WebP, PNG, PDF, etc.) et crée un commit seulement si un fichier a changé.
+L'action exporte les Google Docs en Markdown et télécharge les fichiers
+ordinaires (WebP, PNG, PDF, etc.) pour la génération du site.
 
 ## Connexion sécurisée
 
@@ -55,10 +55,14 @@ le conteneur ; l'image sert uniquement d'environnement de construction et exécu
 `npm run build`. Le répertoire `_site` généré est ensuite publié. Cette
 opération n'écrit ni dans le dépôt ni sur votre machine.
 Les secrets `GOOGLE_SERVICE_ACCOUNT_JSON` et
-`GOOGLE_DRIVE_CONTENT_FOLDER_ID` sont obligatoires pour ce déploiement.
+`GOOGLE_DRIVE_CONTENT_FOLDER_ID` sont requis lorsque ce connecteur est activé.
+La liste complète des secrets est documentée dans
+[`CONNECTORS.md`](CONNECTORS.md).
 
 ## Périmètre de l'import
 
+- Lorsque `connectors.google-drive.slides` vaut `true`, les présentations
+  Google Slides sont également converties en Markdown.
 - Les Google Docs du dossier choisi et de ses sous-dossiers sont exportés en
   Markdown. Un front matter est créé si le document n'en contient pas déjà.
   Un tableau à deux colonnes placé tout au début d'un Google Doc est interprété
@@ -69,17 +73,18 @@ Les secrets `GOOGLE_SERVICE_ACCOUNT_JSON` et
   `files[]` avec les valeurs séparées par des virgules. Le champ `folders` est
   également interprété comme une liste. Le tableau est retiré du contenu publié.
 - Les blocs de code avec langage sont normalisés via
-  `.github/connector-config.yml`. Chaque entrée `code-mapping` remplace le
-  langage de tous les blocs correspondants exportés depuis Drive, par exemple
-  `textporotype` vers `component`. Le code entre les fences n'est pas modifié.
+  `connectors.google-drive.code-mapping` dans `config/main.yml`. Chaque entrée
+  remplace le langage de tous les blocs correspondants exportés depuis Drive,
+  par exemple `textporotype` vers `component`. Le code entre les fences n'est
+  pas modifié.
 - Les caractères de contrôle exportés par Google Docs sont nettoyés avant la
   construction. Les séparateurs de ligne non imprimables sont convertis en
   retours à la ligne, ce qui conserve les blocs YAML `component` valides.
 - Les sous-dossiers Drive sont aplatis sous leur premier dossier :
   `articles/philosophie/vegan.md` devient
   `articles/philosophie-vegan.md`, y compris à plus grande profondeur. Pour
-  conserver un chemin, l'ajouter à `flatten.exclude` dans
-  `.github/connector-config.yml`, par exemple `images/`. Une exclusion de
+  conserver un chemin, l'ajouter à `connectors.google-drive.flatten.exclude`
+  dans `config/main.yml`, par exemple `images/`. Une exclusion de
   dossier conserve toute son arborescence : `images/icons/logo.svg` reste donc
   à ce chemin, ce qui préserve notamment les chemins `cover-picture`.
 - Avec `flatten.tag-accordingly: true`, les dossiers supprimés du chemin deviennent
@@ -99,8 +104,8 @@ Les secrets `GOOGLE_SERVICE_ACCOUNT_JSON` et
   récupérée dans ce même dossier du dépôt. Les noms de fichiers et de dossiers
   sont mis en minuscules, les accents sont retirés et les caractères spéciaux
   ou espaces sont remplacés par des tirets ; l'extension des fichiers est
-  conservée. Les dossiers indiqués sous `cache.folders` dans
-  `.github/connector-config.yml` (chemins relatifs au dossier racine Drive,
+  conservée. Les dossiers indiqués sous `connectors.google-drive.cache.folders`
+  dans `config/main.yml` (chemins relatifs au dossier racine Drive,
   avec les noms tels qu'ils existent dans Drive, par exemple `images/`) sont
   synchronisés avec rclone dans le cache GitHub Actions, puis exclus de
   `content/`. Ils sont ajoutés au contenu de construction afin que les mappings
@@ -111,6 +116,17 @@ Les secrets `GOOGLE_SERVICE_ACCOUNT_JSON` et
 - Chaque publication repart d'un dossier `content/` temporaire et vide : un
   élément supprimé de Drive disparaît donc de la publication suivante, sans
   modifier l'historique Git.
-- Les images intégrées dans le corps d'un Google Doc ne sont pas encore
-  téléchargées automatiquement ; placer les images comme fichiers dans le
-  sous-dossier `images/` de Drive les rend publiables.
+- Les images intégrées dans un Google Doc sont téléchargées dans le cache
+  GitHub sous une arborescence miroir : une image du document
+  `articles/philosophie/vegan.md` devient par exemple
+  `images/articles/philosophie/vegan/image-1.png`. Le Markdown est réécrit
+  vers `/assets/images/...`. La Google Docs API doit être activée dans le
+  projet Google Cloud, en plus de la Google Drive API.
+
+## Connecteur Git SSH
+
+Le connecteur `connectors.git` est désactivé par défaut. Lorsqu'il est activé,
+il clone `repository` et copie son sous-dossier `source` vers `destination`.
+La clé privée est chargée uniquement dans un agent SSH temporaire depuis le
+secret `GIT_CONNECTOR_SSH_PRIVATE_KEY`.
+Ne placez jamais cette clé dans `config/main.yml`.
