@@ -95,6 +95,18 @@ function yamlString(value) {
     .replace(/\r?\n/g, "\\n");
 }
 
+function normalizeDate(value) {
+  if (typeof value !== "string") return value;
+
+  const match = value.trim().match(
+    /^(\d{4}-\d{2}-\d{2})[ \t]+(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(?:\s*(Z|[+-]\d{2}:?\d{2}))?$/i,
+  );
+  if (!match) return value;
+
+  const timezone = match[3]?.replace(/^([+-]\d{2})(\d{2})$/, "$1:$2").toUpperCase() || "";
+  return `${match[1]}T${match[2]}${timezone}`;
+}
+
 function yamlField(key, value) {
   if (Array.isArray(value)) {
     return [
@@ -182,7 +194,9 @@ function withFrontMatter(document, markdown, folderTags = []) {
   const metadata = tableFrontMatter?.metadata || contentMetadata[document.id] || {};
   const tags = [...new Set([...(Array.isArray(metadata.tags) ? metadata.tags : []), ...folderTags])];
   const body = tableFrontMatter?.markdown || markdown;
-  const date = metadata.date || document.modifiedTime?.slice(0, 10) || new Date().toISOString().slice(0, 10);
+  const date = normalizeDate(
+    metadata.date || document.modifiedTime?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+  );
   const sourceUrl = document.webViewLink || `https://docs.google.com/document/d/${document.id}/edit`;
   const reservedFields = new Set([
     "title",
