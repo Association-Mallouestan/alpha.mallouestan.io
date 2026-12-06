@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   coerceFrontMatterArrays,
@@ -10,10 +10,13 @@ const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID?.trim();
 const accessToken = process.env.GOOGLE_ACCESS_TOKEN?.trim();
 const replaceContent = process.env.GOOGLE_DRIVE_REPLACE_CONTENT === "true";
 const contentDirectory = path.resolve("content");
-const cacheDirectory = path.resolve(".cache/google-drive");
+const googleDriveCacheDirectory = path.resolve(".cache/google-drive");
+const cacheDirectory = path.join(googleDriveCacheDirectory, "files");
+const folderCacheDirectory = path.join(googleDriveCacheDirectory, "folders");
+const buildContentDirectory = path.resolve(".cache/google-drive-build-content");
 const metadataFile = path.resolve(".github/google-drive-content-metadata.json");
-const cacheMetadataFile = path.join(cacheDirectory, "metadata.json");
-const arrayFieldsFile = path.join(cacheDirectory, "array-fields.json");
+const cacheMetadataFile = path.join(googleDriveCacheDirectory, "metadata.json");
+const arrayFieldsFile = path.join(googleDriveCacheDirectory, "array-fields.json");
 const connectorConfigFile = path.resolve(".github/connector-config.yml");
 const googleDocumentMimeType = "application/vnd.google-apps.document";
 const googleFolderMimeType = "application/vnd.google-apps.folder";
@@ -21,6 +24,8 @@ const googleFolderMimeType = "application/vnd.google-apps.folder";
 if (!folderId || !accessToken) {
   throw new Error("GOOGLE_DRIVE_FOLDER_ID and GOOGLE_ACCESS_TOKEN are required.");
 }
+
+await mkdir(googleDriveCacheDirectory, { recursive: true });
 
 let contentMetadata = {};
 try {
@@ -39,15 +44,14 @@ const codeMappings = parseCodeMappings(connectorConfig);
 const flattenConfig = connectorConfig.match(/^flatten:\s*\r?\n((?:^[ \t].*(?:\r?\n|$))*)/m)?.[1] || "";
 const cacheConfig = connectorConfig.match(/^cache:\s*\r?\n((?:^[ \t].*(?:\r?\n|$))*)/m)?.[1] || "";
 const excludedFlattenPaths = new Set(configList(flattenConfig, "exclude"));
-const cachedFolders = new Set(
-  configList(cacheConfig, "folders").map((folder) => {
-    const normalized = path.posix.normalize(folder.replace(/\\/g, "/").replace(/^\/+|\/+$/g, ""));
-    if (!normalized || normalized === "." || normalized === ".." || normalized.startsWith("../")) {
-      throw new Error(`Invalid cache folder path: ${folder}`);
-    }
-    return normalized;
-  }),
-);
+const cacheFolderPaths = configList(cacheConfig, "folders").map((folder) => {
+  const segments = folder.replace(/\\/g, "/").split("/").filter((segment) => segment && segment !== ".");
+  if (!segments.length || segments.includes("..")) {
+    throw new Error(`Invalid cache folder path: ${folder}`);
+  }
+  return segments.join("/");
+});
+const cachedFolders = new Set(cacheFolderPaths);
 const cacheAllFiles = /^true\s*(?:#.*)?$/mi.test(
   cacheConfig.match(/^\s*all-files:\s*(.*)$/mi)?.[1] || "",
 );
@@ -73,7 +77,7 @@ try {
 const arrayFields = new Set(learnedArrayFields);
 console.log(`Loaded ${codeMappings.size} code language mapping(s).`);
 console.log(`Keeping ${excludedFlattenPaths.size} path(s) unflattened.`);
-console.log(`Caching all files: ${cacheAllFiles}; additional folders: ${cachedFolders.size}.`);
+console.log(`Caching all files: ${cacheAllFiles}; rclone folders: ${cachedFolders.size}.`);
 
 function safeSegment(value, fallback, preserveExtension = false) {
   const normalized = value
@@ -123,12 +127,33 @@ function isFlattenExcluded(relativePath) {
   });
 }
 
-function isCachedPath(relativePath) {
-  const normalized = relativePath.split(path.sep).join("/");
-  return (
-    cacheAllFiles ||
-    [...cachedFolders].some((folder) => normalized === folder || normalized.startsWith(`${folder}/`))
-  );
+function isCachedPath() {
+  return cacheAllFiles;
+}
+
+async function copyCachedDirectory(source, destination) {
+  await mkdir(destination, { recursive: true });
+  const entries = await readdir(source, { withFileTypes: true });
+  const writtenNames = new Set();
+
+  for (const entry of entries) {
+    const isFile = entry.isFile();
+    const safeName = safeSegment(entry.name, entry.name, isFile);
+    if (writtenNames.has(safeName)) {
+      throw new Error(`Cached entries collide after filename normalization: ${entry.name}`);
+    }
+    writtenNames.add(safeName);
+
+    const sourcePath = path.join(source, entry.name);
+    const destinationPath = path.join(destination, safeName);
+    if (entry.isDirectory()) {
+      await copyCachedDirectory(sourcePath, destinationPath);
+    } else if (isFile) {
+      await cp(sourcePath, destinationPath);
+    } else {
+      throw new Error(`Unsupported cached entry type: ${sourcePath}`);
+    }
+  }
 }
 
 function flattenFolderTags(relativePath) {
@@ -296,7 +321,7 @@ async function writeTheFile(destination, nextContent) {
 }
 
 async function getCachedDriveContent(file, relativePath, kind, fetchContent) {
-  if (!isCachedPath(relativePath)) return fetchContent();
+  if (!isCachedPath()) return fetchContent();
 
   const cachedFile = previousCachedFiles[file.id];
   const cacheIsCurrent = file.md5Checksum
@@ -330,7 +355,7 @@ async function getCachedDriveContent(file, relativePath, kind, fetchContent) {
   return content;
 }
 
-async function syncFolder(currentFolderId, relativeDirectory, usedPaths) {
+async function syncFolder(currentFolderId, relativeDirectory, usedPaths, sourceDirectory = "") {
   const files = await listFolder(currentFolderId);
 
   for (const file of files) {
@@ -338,7 +363,13 @@ async function syncFolder(currentFolderId, relativeDirectory, usedPaths) {
       file.mimeType !== googleFolderMimeType && file.mimeType !== googleDocumentMimeType;
     const safeName = safeSegment(file.name, file.id, isRegularFile);
     if (file.mimeType === googleFolderMimeType) {
-      await syncFolder(file.id, path.join(relativeDirectory, safeName), usedPaths);
+      const folderPath = path.join(relativeDirectory, safeName).split(path.sep).join("/");
+      const sourceFolderPath = path.posix.join(sourceDirectory, file.name);
+      if (cachedFolders.has(sourceFolderPath)) {
+        console.log(`Skipping content sync for rclone-cached folder ${folderPath}`);
+      } else {
+        await syncFolder(file.id, folderPath, usedPaths, sourceFolderPath);
+      }
       continue;
     }
 
@@ -400,7 +431,7 @@ if (replaceContent) {
 
 await mkdir(contentDirectory, { recursive: true });
 await syncFolder(folderId, "", new Set());
-if (cacheAllFiles || cachedFolders.size > 0 || Object.keys(previousCachedFiles).length > 0) {
+if (cacheAllFiles || Object.keys(previousCachedFiles).length > 0) {
   const currentCachePaths = new Set(
     Object.values(nextCachedFiles).map(({ relativePath }) => relativePath),
   );
@@ -411,5 +442,20 @@ if (cacheAllFiles || cachedFolders.size > 0 || Object.keys(previousCachedFiles).
   }
   await mkdir(cacheDirectory, { recursive: true });
   await writeFile(cacheMetadataFile, JSON.stringify(nextCachedFiles, null, 2));
+}
+
+await rm(buildContentDirectory, { recursive: true, force: true });
+await mkdir(buildContentDirectory, { recursive: true });
+await cp(contentDirectory, buildContentDirectory, { recursive: true });
+for (const folder of cacheFolderPaths) {
+  const source = path.resolve(folderCacheDirectory, ...folder.split("/"));
+  const destinationPath = folder.split("/").map((segment) => safeSegment(segment)).join(path.sep);
+  const destination = path.resolve(buildContentDirectory, destinationPath);
+  if (!destination.startsWith(`${buildContentDirectory}${path.sep}`)) {
+    throw new Error(`Unsafe Google Drive build path: ${folder}`);
+  }
+  await rm(destination, { recursive: true, force: true });
+  await mkdir(path.dirname(destination), { recursive: true });
+  await copyCachedDirectory(source, destination);
 }
 console.log("Google Drive content synchronization complete.");

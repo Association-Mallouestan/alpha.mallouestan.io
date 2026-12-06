@@ -42,6 +42,9 @@ jobs:
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/drive.readonly
 
+      - name: Setup rclone
+        uses: AnimMouse/setup-rclone@v1
+
       - name: Restore Google Drive content cache
         uses: actions/cache/restore@v4
         with:
@@ -51,12 +54,27 @@ jobs:
             google-drive-content-${{ runner.os }}-${{ github.ref_name }}-
             google-drive-images-${{ runner.os }}-${{ github.ref_name }}-
 
+      - name: Sync configured folders with rclone
+        env:
+          RCLONE_CONFIG_GDRIVE_TYPE: drive
+          RCLONE_CONFIG_GDRIVE_SCOPE: drive.readonly
+          RCLONE_CONFIG_GDRIVE_ROOT_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_CONTENT_FOLDER_ID }}
+          RCLONE_CONFIG_GDRIVE_SERVICE_ACCOUNT_CREDENTIALS: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          node .github/scripts/sync-google-drive-cache.mjs
+
       - name: Fetch content from Google Drive
         env:
           GOOGLE_ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
           GOOGLE_DRIVE_REPLACE_CONTENT: "true"
         run: |
           node .github/scripts/sync-google-drive.mjs
+
+      - name: Save Google Drive content cache
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/google-drive
+          key: google-drive-content-${{ runner.os }}-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Configure GitHub Pages
         id: pages
@@ -90,7 +108,7 @@ jobs:
           mkdir -p _site
           docker run --rm \
             --user "$(id -u):$(id -g)" \
-            --volume "$GITHUB_WORKSPACE/content:/app/content:ro" \
+            --volume "$GITHUB_WORKSPACE/.cache/google-drive-build-content:/app/content:ro" \
             --volume "$GITHUB_WORKSPACE/config:/app/config:ro" \
             --volume "$GITHUB_WORKSPACE/theme:/app/theme" \
             --volume "$GITHUB_WORKSPACE/_site:/app/_site" \

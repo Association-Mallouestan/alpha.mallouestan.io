@@ -60,8 +60,8 @@ Les secrets `GOOGLE_SERVICE_ACCOUNT_JSON` et
   `tags`, `cover-picture`…), la seconde leurs valeurs. Pour les tags, séparer
   les valeurs par des virgules, des points-virgules ou des retours à la ligne.
   Pour créer une liste dans le front matter, ajouter `[]` à la clé, par exemple
-  `folders[]` avec les noms séparés par des virgules. Le tableau est retiré du
-  contenu publié.
+  `files[]` avec les valeurs séparées par des virgules. Le champ `folders` est
+  également interprété comme une liste. Le tableau est retiré du contenu publié.
 - Les blocs de code avec langage sont normalisés via
   `.github/connector-config.yml`. Chaque entrée `code-mapping` remplace le
   langage de tous les blocs correspondants exportés depuis Drive, par exemple
@@ -93,7 +93,14 @@ Les secrets `GOOGLE_SERVICE_ACCOUNT_JSON` et
   récupérée dans ce même dossier du dépôt. Les noms de fichiers et de dossiers
   sont mis en minuscules, les accents sont retirés et les caractères spéciaux
   ou espaces sont remplacés par des tirets ; l'extension des fichiers est
-  conservée.
+  conservée. Les dossiers indiqués sous `cache.folders` dans
+  `.github/connector-config.yml` sont synchronisés avec rclone dans le cache
+  GitHub Actions, puis exclus de `content/`. Ils sont ajoutés au contenu de
+  construction afin que les mappings (par exemple `images` vers
+  `/assets/images`) continuent de fonctionner. Rclone compare les checksums
+  pour éviter de retélécharger les fichiers inchangés et supprime du cache les
+  fichiers retirés de Drive. Les autres fichiers restent synchronisés dans
+  `content/`.
 - Chaque publication repart d'un dossier `content/` temporaire et vide : un
   élément supprimé de Drive disparaît donc de la publication suivante, sans
   modifier l'historique Git.
