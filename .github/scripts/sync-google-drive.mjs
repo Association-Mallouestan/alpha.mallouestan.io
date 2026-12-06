@@ -38,14 +38,18 @@ const addFlattenFolderTags = /^true\s*(?:#.*)?$/mi.test(
 console.log(`Loaded ${codeMappings.size} code language mapping(s).`);
 console.log(`Keeping ${excludedFlattenPaths.size} path(s) unflattened.`);
 
-function safeSegment(value, fallback) {
-  const segment = value
+function safeSegment(value, fallback, preserveExtension = false) {
+  const normalized = value
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[<>:"/\\|?*\x00-\x1f]/g, "-")
-    .replace(/^\.+$/, "")
+    .toLowerCase()
     .trim();
-  return segment || fallback;
+  const extension = preserveExtension ? path.extname(normalized) : "";
+  const name = extension ? normalized.slice(0, -extension.length) : normalized;
+  const slug = name
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  return slug ? `${slug}${extension}` : fallback;
 }
 
 function configList(config, key) {
@@ -240,7 +244,9 @@ async function syncFolder(currentFolderId, relativeDirectory, usedPaths) {
   const files = await listFolder(currentFolderId);
 
   for (const file of files) {
-    const safeName = safeSegment(file.name, file.id);
+    const isRegularFile =
+      file.mimeType !== googleFolderMimeType && file.mimeType !== googleDocumentMimeType;
+    const safeName = safeSegment(file.name, file.id, isRegularFile);
     if (file.mimeType === googleFolderMimeType) {
       await syncFolder(file.id, path.join(relativeDirectory, safeName), usedPaths);
       continue;

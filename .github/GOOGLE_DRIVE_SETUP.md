@@ -59,7 +59,9 @@ Les secrets `GOOGLE_SERVICE_ACCOUNT_JSON` et
   comme son front matter : la première colonne contient les clés (`title`,
   `tags`, `cover-picture`…), la seconde leurs valeurs. Pour les tags, séparer
   les valeurs par des virgules, des points-virgules ou des retours à la ligne.
-  Le tableau est retiré du contenu publié.
+  Pour créer une liste dans le front matter, ajouter `[]` à la clé, par exemple
+  `folders[]` avec les noms séparés par des virgules. Le tableau est retiré du
+  contenu publié.
 - Les blocs de code avec langage sont normalisés via
   `.github/connector-config.yml`. Chaque entrée `code-mapping` remplace le
   langage de tous les blocs correspondants exportés depuis Drive, par exemple
@@ -88,7 +90,10 @@ Les secrets `GOOGLE_SERVICE_ACCOUNT_JSON` et
   contient que `tags` conserve bien le nom du document comme titre.
 - Les fichiers ordinaires sont téléchargés à l'emplacement correspondant dans
   `content/` : une image placée dans `content/images/articles/` sur Drive sera
-  récupérée dans ce même dossier du dépôt.
+  récupérée dans ce même dossier du dépôt. Les noms de fichiers et de dossiers
+  sont mis en minuscules, les accents sont retirés et les caractères spéciaux
+  ou espaces sont remplacés par des tirets ; l'extension des fichiers est
+  conservée.
 - Chaque publication repart d'un dossier `content/` temporaire et vide : un
   élément supprimé de Drive disparaît donc de la publication suivante, sans
   modifier l'historique Git.

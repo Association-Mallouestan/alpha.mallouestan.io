@@ -72,8 +72,11 @@ export function extractLeadingTableFrontMatter(markdown) {
     rows
       .filter((row) => !isSeparatorRow(row))
       .map(([key, value]) => {
-        const normalizedKey = normalizeKey(key);
-        return [normalizedKey === "titre" ? "title" : normalizedKey, value];
+        const plainKey = key.trim().replace(/^\*\*(.*)\*\*$/, "$1");
+        const isArray = /\[\]$/.test(plainKey);
+        const normalizedKey = normalizeKey(plainKey.replace(/\[\]$/, ""));
+        const normalizedValue = isArray ? tagsFrom(value) : value;
+        return [normalizedKey === "titre" ? "title" : normalizedKey, normalizedValue];
       })
       .filter(([key]) => key && key !== "key" && key !== "field"),
   );
