@@ -19,7 +19,7 @@ block content
           - const resourceTitle = resource.data.title || resource.fileSlug.replace(/-/g, " ")
           - const published = resource.data.date ? new Date(resource.data.date) : null
           - const coverPicture = resource.data["cover-picture"]
-          - const resourceUrl = resource.data["external-url"] || resource.url
+          - const resourceUrl = main['base-path'] + (resource.data["external-url"] || resource.url)
           - const externalTarget = resource.data["external-url"] ? "_blank" : null
           article.post-card
             if coverPicture
