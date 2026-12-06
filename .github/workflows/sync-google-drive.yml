@@ -60,8 +60,17 @@ jobs:
           ref: main
           path: benchpress-builder
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
       - name: Build the Benchpress image
-        run: docker build --tag benchpress-pages-builder "$GITHUB_WORKSPACE/benchpress-builder"
+        uses: docker/build-push-action@v6
+        with:
+          context: benchpress-builder
+          load: true
+          tags: benchpress-pages-builder
+          cache-from: type=gha,scope=benchpress-builder
+          cache-to: type=gha,mode=max,scope=benchpress-builder
 
       - name: Generate static site with the local Benchpress image
         run: |
@@ -77,7 +86,7 @@ jobs:
 
       - name: Verify static site
         run: |
-          # test -f _site/index.html
+          test -f _site/index.html
           test -f _site/assets/theme/css/style.css
 
       - name: Upload Pages artifact

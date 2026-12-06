@@ -155,9 +155,7 @@ async function exportMarkdown(fileId) {
   const response = await driveRequest(
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}/export?${parameters}`,
   );
-  const mdText = response.text()
-  console.log(mdText)
-  return mdText;
+  return response.text();
 }
 
 async function downloadFile(fileId) {
@@ -175,6 +173,7 @@ function cleanGoogleMarkdown(markdown) {
 }
 
 function withFrontMatter(document, markdown, folderTags = []) {
+  markdown = markdown.trimStart();
   if (markdown.startsWith("---\n")) return markdown.trimEnd();
 
   const tableFrontMatter = extractLeadingTableFrontMatter(markdown);
