@@ -37,6 +37,52 @@ function tagsFrom(value) {
     .filter(Boolean);
 }
 
+function yamlScalarValue(value) {
+  const trimmed = value.trim();
+  if (trimmed.startsWith('"') && trimmed.endsWith('"')) return JSON.parse(trimmed);
+  if (trimmed.startsWith("'") && trimmed.endsWith("'")) {
+    return trimmed.slice(1, -1).replace(/''/g, "'");
+  }
+  return trimmed;
+}
+
+export function coerceFrontMatterArrays(markdown, fields) {
+  const arrayFields = new Set([...fields].map(normalizeKey));
+  const lines = markdown.split(/\r?\n/);
+  const frontMatterEnd = lines.findIndex((line, index) => index > 0 && line.trim() === "---");
+  if (lines[0]?.trim() !== "---" || frontMatterEnd < 0) {
+    return { markdown, convertedFields: [] };
+  }
+
+  const convertedFields = new Set();
+  const frontMatter = [];
+  for (let index = 0; index < frontMatterEnd; index += 1) {
+    const line = lines[index];
+    const field = line.match(/^(\s*)([^:#][^:]*):\s*(.*?)\s*$/);
+    if (!field || !arrayFields.has(normalizeKey(field[2]))) {
+      frontMatter.push(line);
+      continue;
+    }
+
+    const value = field[3].trim();
+    const nextLineIsListItem = /^\s+-\s/.test(lines[index + 1] || "");
+    if ((!value && nextLineIsListItem) || value.startsWith("[")) {
+      frontMatter.push(line);
+      continue;
+    }
+
+    const items = value ? tagsFrom(yamlScalarValue(value)) : [];
+    frontMatter.push(`${field[1]}${field[2]}:`);
+    frontMatter.push(...items.map((item) => `${field[1]}  - ${JSON.stringify(item)}`));
+    convertedFields.add(normalizeKey(field[2]));
+  }
+
+  return {
+    markdown: [...frontMatter, ...lines.slice(frontMatterEnd)].join("\n"),
+    convertedFields: [...convertedFields],
+  };
+}
+
 /**
  * Reads a leading two-column Markdown table as document front matter.
  *
@@ -44,7 +90,8 @@ function tagsFrom(value) {
  * `| title | My article |` and `| tags | web, shaders |` is consequently a
  * convenient editable front-matter format for Drive authors.
  */
-export function extractLeadingTableFrontMatter(markdown) {
+export function extractLeadingTableFrontMatter(markdown, arrayFields = new Set()) {
+  const knownArrayFields = new Set([...arrayFields].map(normalizeKey));
   const lines = markdown.replace(/^\uFEFF/, "").split(/\r?\n/);
   const hasLetters = /\p{L}/u;
   const wrapperPattern = /^(?:###|.*---.*)$/;
@@ -73,8 +120,12 @@ export function extractLeadingTableFrontMatter(markdown) {
       .filter((row) => !isSeparatorRow(row))
       .map(([key, value]) => {
         const plainKey = key.trim().replace(/^\*\*(.*)\*\*$/, "$1");
-        const isArray = /\[\]$/.test(plainKey);
-        const normalizedKey = normalizeKey(plainKey.replace(/\[\]$/, ""));
+        const keyWithoutArrayMarker = plainKey.replace(/\[\]$/, "");
+        const normalizedKey = normalizeKey(keyWithoutArrayMarker);
+        const isArray =
+          /\[\]$/.test(plainKey) ||
+          normalizedKey === "folders" ||
+          knownArrayFields.has(normalizedKey);
         const normalizedValue = isArray ? tagsFrom(value) : value;
         return [normalizedKey === "titre" ? "title" : normalizedKey, normalizedValue];
       })

@@ -1,13 +1,19 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { extractLeadingTableFrontMatter } from "./google-drive-frontmatter.mjs";
+import {
+  coerceFrontMatterArrays,
+  extractLeadingTableFrontMatter,
+} from "./google-drive-frontmatter.mjs";
 import { parseCodeMappings, replaceCodeFenceLanguages } from "./code-fence-mapping.mjs";
 
 const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID?.trim();
 const accessToken = process.env.GOOGLE_ACCESS_TOKEN?.trim();
 const replaceContent = process.env.GOOGLE_DRIVE_REPLACE_CONTENT === "true";
 const contentDirectory = path.resolve("content");
+const cacheDirectory = path.resolve(".cache/google-drive");
 const metadataFile = path.resolve(".github/google-drive-content-metadata.json");
+const cacheMetadataFile = path.join(cacheDirectory, "metadata.json");
+const arrayFieldsFile = path.join(cacheDirectory, "array-fields.json");
 const connectorConfigFile = path.resolve(".github/connector-config.yml");
 const googleDocumentMimeType = "application/vnd.google-apps.document";
 const googleFolderMimeType = "application/vnd.google-apps.folder";
@@ -31,12 +37,43 @@ try {
 }
 const codeMappings = parseCodeMappings(connectorConfig);
 const flattenConfig = connectorConfig.match(/^flatten:\s*\r?\n((?:^[ \t].*(?:\r?\n|$))*)/m)?.[1] || "";
+const cacheConfig = connectorConfig.match(/^cache:\s*\r?\n((?:^[ \t].*(?:\r?\n|$))*)/m)?.[1] || "";
 const excludedFlattenPaths = new Set(configList(flattenConfig, "exclude"));
+const cachedFolders = new Set(
+  configList(cacheConfig, "folders").map((folder) => {
+    const normalized = path.posix.normalize(folder.replace(/\\/g, "/").replace(/^\/+|\/+$/g, ""));
+    if (!normalized || normalized === "." || normalized === ".." || normalized.startsWith("../")) {
+      throw new Error(`Invalid cache folder path: ${folder}`);
+    }
+    return normalized;
+  }),
+);
+const cacheAllFiles = /^true\s*(?:#.*)?$/mi.test(
+  cacheConfig.match(/^\s*all-files:\s*(.*)$/mi)?.[1] || "",
+);
 const addFlattenFolderTags = /^true\s*(?:#.*)?$/mi.test(
   flattenConfig.match(/^\s*tag-accordingly:\s*(.*)$/mi)?.[1] || "",
 );
+let previousCachedFiles = {};
+try {
+  previousCachedFiles = JSON.parse(await readFile(cacheMetadataFile, "utf8"));
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+const nextCachedFiles = {};
+let learnedArrayFields = [];
+try {
+  learnedArrayFields = JSON.parse(await readFile(arrayFieldsFile, "utf8"));
+  if (!Array.isArray(learnedArrayFields) || learnedArrayFields.some((field) => typeof field !== "string")) {
+    throw new Error(`${arrayFieldsFile} must contain a JSON array of field names.`);
+  }
+} catch (error) {
+  if (error.code !== "ENOENT") throw error;
+}
+const arrayFields = new Set(learnedArrayFields);
 console.log(`Loaded ${codeMappings.size} code language mapping(s).`);
 console.log(`Keeping ${excludedFlattenPaths.size} path(s) unflattened.`);
+console.log(`Caching all files: ${cacheAllFiles}; additional folders: ${cachedFolders.size}.`);
 
 function safeSegment(value, fallback, preserveExtension = false) {
   const normalized = value
@@ -86,6 +123,14 @@ function isFlattenExcluded(relativePath) {
   });
 }
 
+function isCachedPath(relativePath) {
+  const normalized = relativePath.split(path.sep).join("/");
+  return (
+    cacheAllFiles ||
+    [...cachedFolders].some((folder) => normalized === folder || normalized.startsWith(`${folder}/`))
+  );
+}
+
 function flattenFolderTags(relativePath) {
   const parts = relativePath.split(path.sep).join("/").split("/");
   if (!addFlattenFolderTags || isFlattenExcluded(relativePath) || parts.length <= 2) return [];
@@ -129,6 +174,14 @@ function insideContent(relativePath) {
   return destination;
 }
 
+function insideCache(relativePath) {
+  const destination = path.resolve(cacheDirectory, relativePath);
+  if (destination !== cacheDirectory && !destination.startsWith(`${cacheDirectory}${path.sep}`)) {
+    throw new Error(`Unsafe Google Drive cache path: ${relativePath}`);
+  }
+  return destination;
+}
+
 async function driveRequest(url) {
   const response = await fetch(url, {
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -149,7 +202,7 @@ async function listFolder(folder) {
   do {
     const parameters = new URLSearchParams({
       q: `'${folder.replace(/'/g, "\\'")}' in parents and trashed = false`,
-      fields: "nextPageToken,files(id,name,mimeType,modifiedTime,webViewLink)",
+      fields: "nextPageToken,files(id,name,mimeType,modifiedTime,md5Checksum,webViewLink)",
       orderBy: "folder,name",
       pageSize: "1000",
       supportsAllDrives: "true",
@@ -190,9 +243,11 @@ function cleanGoogleMarkdown(markdown) {
 
 function withFrontMatter(document, markdown, folderTags = []) {
   markdown = markdown.trimStart();
-  if (markdown.startsWith("---\n")) return markdown.trimEnd();
+  if (/^---\r?\n/.test(markdown)) {
+    return coerceFrontMatterArrays(markdown, arrayFields).markdown.trimEnd();
+  }
 
-  const tableFrontMatter = extractLeadingTableFrontMatter(markdown);
+  const tableFrontMatter = extractLeadingTableFrontMatter(markdown, arrayFields);
   // A table deliberately authored in the document is authoritative. The
   // repository registry is only a fallback for documents without front matter.
   const metadata = tableFrontMatter?.metadata || contentMetadata[document.id] || {};
@@ -240,6 +295,41 @@ async function writeTheFile(destination, nextContent) {
 
 }
 
+async function getCachedDriveContent(file, relativePath, kind, fetchContent) {
+  if (!isCachedPath(relativePath)) return fetchContent();
+
+  const cachedFile = previousCachedFiles[file.id];
+  const cacheIsCurrent = file.md5Checksum
+    ? cachedFile?.md5Checksum === file.md5Checksum
+    : file.modifiedTime && cachedFile?.modifiedTime === file.modifiedTime;
+  let content;
+
+  if (
+    cacheIsCurrent &&
+    cachedFile.relativePath === relativePath &&
+    (!cachedFile.kind || cachedFile.kind === kind)
+  ) {
+    try {
+      content = kind === "Google Doc"
+        ? await readFile(insideCache(relativePath), "utf8")
+        : await readFile(insideCache(relativePath));
+      console.log(`Reused cached ${kind} ${relativePath}`);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+
+  if (content === undefined) content = await fetchContent();
+  await writeTheFile(insideCache(relativePath), content);
+  nextCachedFiles[file.id] = {
+    kind,
+    md5Checksum: file.md5Checksum,
+    modifiedTime: file.modifiedTime,
+    relativePath,
+  };
+  return content;
+}
+
 async function syncFolder(currentFolderId, relativeDirectory, usedPaths) {
   const files = await listFolder(currentFolderId);
 
@@ -265,7 +355,17 @@ async function syncFolder(currentFolderId, relativeDirectory, usedPaths) {
         insideContent(relativePath),
         withFrontMatter(
           file,
-          replaceCodeFenceLanguages(cleanGoogleMarkdown(await exportMarkdown(file.id)), codeMappings),
+          replaceCodeFenceLanguages(
+            cleanGoogleMarkdown(
+              await getCachedDriveContent(
+                file,
+                relativePath,
+                "Google Doc",
+                () => exportMarkdown(file.id),
+              ),
+            ),
+            codeMappings,
+          ),
           flattenFolderTags(sourceRelativePath),
         ),
       );
@@ -282,7 +382,13 @@ async function syncFolder(currentFolderId, relativeDirectory, usedPaths) {
     if (usedPaths.has(relativePath)) relativePath = path.join(relativeDirectory, `${file.id.slice(-8)}-${safeName}`);
     usedPaths.add(relativePath);
 
-    const changed = await writeTheFile(insideContent(relativePath), await downloadFile(file.id));
+    const content = await getCachedDriveContent(
+      file,
+      relativePath,
+      "file",
+      () => downloadFile(file.id),
+    );
+    const changed = await writeTheFile(insideContent(relativePath), content);
     console.log(`${changed ? "Updated" : "Unchanged"} ${relativePath}`);
   }
 }
@@ -294,4 +400,16 @@ if (replaceContent) {
 
 await mkdir(contentDirectory, { recursive: true });
 await syncFolder(folderId, "", new Set());
+if (cacheAllFiles || cachedFolders.size > 0 || Object.keys(previousCachedFiles).length > 0) {
+  const currentCachePaths = new Set(
+    Object.values(nextCachedFiles).map(({ relativePath }) => relativePath),
+  );
+  for (const cachedFile of Object.values(previousCachedFiles)) {
+    if (cachedFile.relativePath && !currentCachePaths.has(cachedFile.relativePath)) {
+      await rm(insideCache(cachedFile.relativePath), { force: true });
+    }
+  }
+  await mkdir(cacheDirectory, { recursive: true });
+  await writeFile(cacheMetadataFile, JSON.stringify(nextCachedFiles, null, 2));
+}
 console.log("Google Drive content synchronization complete.");

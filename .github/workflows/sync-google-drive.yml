@@ -42,6 +42,15 @@ jobs:
           token_format: access_token
           access_token_scopes: https://www.googleapis.com/auth/drive.readonly
 
+      - name: Restore Google Drive content cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/google-drive
+          key: google-drive-content-${{ runner.os }}-${{ github.ref_name }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            google-drive-content-${{ runner.os }}-${{ github.ref_name }}-
+            google-drive-images-${{ runner.os }}-${{ github.ref_name }}-
+
       - name: Fetch content from Google Drive
         env:
           GOOGLE_ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
@@ -73,6 +82,10 @@ jobs:
           cache-to: type=gha,mode=max,scope=benchpress-builder
 
       - name: Generate static site with the local Benchpress image
+        env:
+          GOOGLE_ACCESS_TOKEN: ${{ steps.google-auth.outputs.access_token }}
+          GOOGLE_DRIVE_REPLACE_CONTENT: "true"
+          SITE_BASE_PATH: /${{ github.event.repository.name }}
         run: |
           mkdir -p _site
           docker run --rm \
