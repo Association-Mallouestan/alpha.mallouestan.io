@@ -9,15 +9,15 @@ if featured
   section.featured-story.shell(aria-labelledby="featured-title")
     .featured-image
       if featuredImage
-        img(src=featuredImage alt=featuredTitle)
+        img(src=`${main['base-path']}${featuredImage}` alt=featuredTitle)
       else
         .image-placeholder
     .featured-copy
       p.eyebrow= eyebrow
       h2#featured-title
-        a(href=featuredUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= featuredTitle
+        a(href=`${main['base-path']}${featuredUrl}` target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= featuredTitle
       if featuredDate
         time(datetime=featuredDate.toISOString().slice(0, 10))= featuredDate.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })
-      a.text-link(href=featuredUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)
+      a.text-link(href=`${main['base-path']}${featuredUrl}` target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)
         = linkText
         span(aria-hidden="true") ↗

@@ -68,9 +68,9 @@ html(lang="fr")
                 summary= item.title
                 .site-nav-dropdown
                   each link in item.submenu
-                    a(href=link.url)= link.title
+                    a(href=`${main['base-path']}${link.url}`)= link.title
             else
-              a(href=item.url)= item.title
+              a(href=`${main['base-path']}${item.url}`)= item.title
       button.site-nav-backdrop(
         type="button"
         aria-label="Fermer la navigation"

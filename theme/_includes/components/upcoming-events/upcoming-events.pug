@@ -5,7 +5,7 @@ section.upcoming-events.shell(aria-labelledby="upcoming-events-title")
       p.eyebrow= eyebrow
       h2#upcoming-events-title= title
       p.upcoming-events-description= description
-    a.text-link(href="/events/")
+    a.text-link(href=`${main['base-path']}/events/`)
       = linkText
       span(aria-hidden="true") ↗
   if events.length
@@ -42,14 +42,14 @@ section.upcoming-events.shell(aria-labelledby="upcoming-events-title")
           - const externalTarget = event.data["external-url"] ? "_blank" : null
           article.post-card
             if event.data["cover-picture"]
-              a.post-card-image(href=eventUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
-                img(src=event.data["cover-picture"] alt="" loading="lazy")
+              a.post-card-image(href=`${main['base-path']}${eventUrl}` target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
+                img(src=`${main['base-path']}${event.data["cover-picture"]}` alt="" loading="lazy")
             .post-card-body
               if start
                 time.post-date(datetime=eventDateTime)= `${start.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })}${event.data.startTime ? ` à ${event.data.startTime}` : ""}`
               h3
-                a(href=eventUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= eventTitle
+                a(href=`${main['base-path']}${eventUrl}` target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= eventTitle
               p.post-author Une rencontre du Mallouestan
-              a.text-link(href=eventUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Voir ${eventTitle}`) Voir la rencontre <span aria-hidden="true">↗</span>
+              a.text-link(href=`${main['base-path']}${eventUrl}` target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Voir ${eventTitle}`) Voir la rencontre <span aria-hidden="true">↗</span>
   else
     p.empty-state Aucune rencontre n'est prévue pour le moment.

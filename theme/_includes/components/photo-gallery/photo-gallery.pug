@@ -6,7 +6,7 @@ section.photo-gallery.shell(aria-labelledby="photo-gallery-title")
       li.photo-gallery-item
         figure.photo-gallery-card
           img.photo-gallery-image(
-            src=photo.src
+            src=`${main['base-path']}${photo.src}`
             alt=photo.alt
             loading="lazy"
           )
