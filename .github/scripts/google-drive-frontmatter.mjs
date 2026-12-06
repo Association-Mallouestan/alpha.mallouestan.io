@@ -46,36 +46,47 @@ function tagsFrom(value) {
  */
 export function extractLeadingTableFrontMatter(markdown) {
   const lines = markdown.replace(/^\uFEFF/, "").split(/\r?\n/);
-  let start = 0;
-  while (start < lines.length && lines[start].trim() === "") start += 1;
+  const hasLetters = /\p{L}/u;
+  const wrapperPattern = /^(?:###|.*---.*)$/;
+  let stoppedAtText = false;
+  const start = lines.findIndex((line) => {
+    const trimmed = line.trim();
+    if (!trimmed || !hasLetters.test(trimmed)) return false;
+    stoppedAtText = !tableCells(trimmed);
+    return true;
+  });
+  if (start < 0 || stoppedAtText) return null;
 
-  const firstRow = tableCells(lines[start] || "");
-  if (!firstRow || firstRow.length !== 2) return null;
-
-  const rows = [];
-  let end = start;
-  while (end < lines.length) {
-    const cells = tableCells(lines[end]);
-    if (!cells || cells.length !== 2) break;
-    rows.push(cells);
-    end += 1;
-  }
+  const wrapperMarker = lines
+    .slice(0, start)
+    .map((line) => line.trim())
+    .find((line) => !hasLetters.test(line) && wrapperPattern.test(line));
+  const tableTail = lines.slice(start);
+  const nextNonRow = tableTail.findIndex((line) => !tableCells(line));
+  const end = nextNonRow < 0 ? lines.length : start + nextNonRow;
+  const rows = lines.slice(start, end).map(tableCells);
 
   if (rows.length < 2 || !rows.some(isSeparatorRow)) return null;
 
-  const values = {};
-  for (const [key, value] of rows) {
-    if (isSeparatorRow([key, value])) continue;
-    const normalizedKey = normalizeKey(key);
-    if (!normalizedKey || normalizedKey === "key" || normalizedKey === "field") continue;
-    values[normalizedKey === "titre" ? "title" : normalizedKey] = value;
-  }
+  const values = Object.fromEntries(
+    rows
+      .filter((row) => !isSeparatorRow(row))
+      .map(([key, value]) => {
+        const normalizedKey = normalizeKey(key);
+        return [normalizedKey === "titre" ? "title" : normalizedKey, value];
+      })
+      .filter(([key]) => key && key !== "key" && key !== "field"),
+  );
 
   if (Object.keys(values).length === 0) return null;
   if (typeof values.tags === "string") values.tags = tagsFrom(values.tags);
 
+  const bodyLines = lines.slice(end);
+  const lastContentLine = bodyLines.findLastIndex((line) => line.trim() !== "");
+  if (wrapperMarker && bodyLines[lastContentLine]?.trim() === wrapperMarker) bodyLines.splice(lastContentLine);
+
   return {
     metadata: values,
-    markdown: [...lines.slice(0, start), ...lines.slice(end)].join("\n").replace(/^\s*\n/, ""),
+    markdown: bodyLines.join("\n").replace(/^\s*\n/, ""),
   };
 }
