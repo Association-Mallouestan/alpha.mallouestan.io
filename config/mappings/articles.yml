@@ -20,6 +20,9 @@ tag-listing:
       description: Les informations utiles pour préparer une visite.
     newsletters:
       description: Les lettres d'information du collectif.
+    philosophie:
+      title: Nos idées
+      description: Nos réflexion politiques et philosophiques
 folder-listing:
   path: f
   layout: folder-list
