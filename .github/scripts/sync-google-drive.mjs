@@ -156,6 +156,7 @@ async function exportMarkdown(fileId) {
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}/export?${parameters}`,
   );
   const mdText = response.text()
+  console.log(mdText)
   return mdText;
 }
 
