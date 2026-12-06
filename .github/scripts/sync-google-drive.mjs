@@ -155,6 +155,7 @@ async function exportMarkdown(fileId) {
   const response = await driveRequest(
     `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}/export?${parameters}`,
   );
+  console.log(response.text())
   return response.text();
 }
 

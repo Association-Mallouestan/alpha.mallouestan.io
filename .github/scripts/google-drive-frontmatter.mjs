@@ -61,7 +61,7 @@ export function extractLeadingTableFrontMatter(markdown) {
     end += 1;
   }
 
-  if (rows.length < 2 || !rows.some(isSeparatorRow)) return null;
+  if (rows.length < 2) return null;
 
   const values = {};
   for (const [key, value] of rows) {
