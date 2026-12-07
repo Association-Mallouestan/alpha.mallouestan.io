@@ -29,8 +29,9 @@ Les images suivent la même arborescence cache que les images intégrées aux
 Google Docs. La mise en page absolue, les animations et les transitions ne
 peuvent pas être représentées en Markdown.
 
-L'action exporte les Google Docs en Markdown, télécharge les fichiers ordinaires
-(WebP, PNG, PDF, etc.) et crée un commit seulement si un fichier a changé.
+L'action exporte les Google Docs en Markdown et télécharge les fichiers
+ordinaires (WebP, PNG, PDF, etc.) dans l'espace de travail temporaire du build.
+Elle ne crée aucun commit dans le dépôt.
 
 ## Connexion sécurisée
 
@@ -144,7 +145,10 @@ La liste complète des secrets est documentée dans
   (par exemple `images` vers `/assets/images`) continuent de fonctionner.
   Rclone compare les checksums pour éviter de retélécharger les fichiers
   inchangés et supprime du cache les fichiers retirés de Drive. Les autres
-  fichiers restent synchronisés dans `content/`.
+  fichiers restent synchronisés dans `content/`. Les exports Markdown de tous
+  les articles et les fichiers Drive sont aussi mis en cache par défaut ; ils
+  ne sont re-téléchargés que si leur checksum ou leur date de modification
+  change.
 - Chaque publication repart d'un dossier `content/` temporaire et vide : un
   élément supprimé de Drive disparaît donc de la publication suivante, sans
   modifier l'historique Git.

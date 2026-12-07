@@ -26,7 +26,7 @@ const arrayFieldsFile = path.join(googleDriveCacheDirectory, "array-fields.json"
 const googleDocumentMimeType = "application/vnd.google-apps.document";
 const googlePresentationMimeType = "application/vnd.google-apps.presentation";
 const googleFolderMimeType = "application/vnd.google-apps.folder";
-const embeddedImagesMetadataVersion = 6;
+const embeddedImagesMetadataVersion = 7;
 
 if (!folderId || !serviceAccountJson) {
   throw new Error("GOOGLE_DRIVE_FOLDER_ID and GOOGLE_SERVICE_ACCOUNT_JSON are required.");
@@ -85,9 +85,7 @@ const cacheFolderPaths = configList(cacheConfig, "folders").map((folder) => {
   return segments.join("/");
 });
 const cachedFolders = new Set(cacheFolderPaths);
-const cacheAllFiles = /^true\s*(?:#.*)?$/mi.test(
-  cacheConfig.match(/^\s*all-files:\s*(.*)$/mi)?.[1] || "",
-);
+const cacheAllFiles = true;
 const addFlattenFolderTags = /^true\s*(?:#.*)?$/mi.test(
   flattenConfig.match(/^\s*tag-accordingly:\s*(.*)$/mi)?.[1] || "",
 );
@@ -369,6 +367,15 @@ function inlineObjectIds(content = []) {
   return ids;
 }
 
+function documentTabs(document) {
+  const tabs = (document.tabs || [])
+    .map((tab) => tab.documentTab)
+    .filter(Boolean);
+  // `tabs` is returned only when includeTabsContent=true. Retain the legacy
+  // top-level shape for older Google Docs responses.
+  return tabs.length ? tabs : [document];
+}
+
 async function documentInlineImages(file, documentPath) {
   const existing = previousEmbeddedImages[file.id];
   if (
@@ -392,15 +399,17 @@ async function documentInlineImages(file, documentPath) {
   }
 
   const response = await driveRequest(
-    `https://docs.googleapis.com/v1/documents/${encodeURIComponent(file.id)}`,
+    `https://docs.googleapis.com/v1/documents/${encodeURIComponent(file.id)}?includeTabsContent=true`,
   );
   const document = await response.json();
-  const inlineObjects = inlineObjectIds(document.body?.content)
-    .map((objectId) => document.inlineObjects?.[objectId]?.inlineObjectProperties?.embeddedObject);
+  const tabs = documentTabs(document);
+  const inlineObjects = tabs.flatMap((tab) => inlineObjectIds(tab.body?.content)
+    .map((objectId) => tab.inlineObjects?.[objectId]?.inlineObjectProperties?.embeddedObject));
   // Images with a text-wrapping layout are positioned objects rather than
   // inline objects. Google Markdown can omit their reference entirely.
-  const positionedObjects = Object.values(document.positionedObjects || {})
-    .map((object) => object.positionedObjectProperties?.embeddedObject);
+  const positionedObjects = tabs.flatMap((tab) => Object.values(tab.positionedObjects || {})
+    .map((object) => object.positionedObjectProperties?.embeddedObject));
+  console.log(`Found ${inlineObjects.length} inline and ${positionedObjects.length} positioned image object(s) in ${file.name}.`);
   const images = [];
 
   for (const embeddedObject of [...inlineObjects, ...positionedObjects]) {
