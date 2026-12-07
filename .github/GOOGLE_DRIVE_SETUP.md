@@ -157,6 +157,9 @@ La liste complète des secrets est documentée dans
   vérifie ensuite que chaque image référencée existe dans le site final. La
   Google Docs API doit être activée dans le projet Google Cloud, en plus de la
   Google Drive API.
+  Les images positionnées ou avec habillage de texte, que l'export Markdown de
+  Google peut omettre, sont ajoutées à la fin de l'article afin de ne pas être
+  perdues.
 
 ## Connecteur Git SSH
 

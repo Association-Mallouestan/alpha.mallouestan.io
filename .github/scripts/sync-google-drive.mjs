@@ -26,7 +26,7 @@ const arrayFieldsFile = path.join(googleDriveCacheDirectory, "array-fields.json"
 const googleDocumentMimeType = "application/vnd.google-apps.document";
 const googlePresentationMimeType = "application/vnd.google-apps.presentation";
 const googleFolderMimeType = "application/vnd.google-apps.folder";
-const embeddedImagesMetadataVersion = 5;
+const embeddedImagesMetadataVersion = 6;
 
 if (!folderId || !serviceAccountJson) {
   throw new Error("GOOGLE_DRIVE_FOLDER_ID and GOOGLE_SERVICE_ACCOUNT_JSON are required.");
@@ -371,7 +371,11 @@ function inlineObjectIds(content = []) {
 
 async function documentInlineImages(file, documentPath) {
   const existing = previousEmbeddedImages[file.id];
-  if (existing?.version === embeddedImagesMetadataVersion && existing.modifiedTime === file.modifiedTime) {
+  if (
+    existing?.version === embeddedImagesMetadataVersion
+    && existing.modifiedTime === file.modifiedTime
+    && Array.isArray(existing.images)
+  ) {
     const available = await Promise.all(existing.images.map(async ({ relativePath }) => {
       try {
         await stat(insideEmbeddedImagesCache(relativePath));
@@ -391,11 +395,15 @@ async function documentInlineImages(file, documentPath) {
     `https://docs.googleapis.com/v1/documents/${encodeURIComponent(file.id)}`,
   );
   const document = await response.json();
-  const objectIds = inlineObjectIds(document.body?.content);
+  const inlineObjects = inlineObjectIds(document.body?.content)
+    .map((objectId) => document.inlineObjects?.[objectId]?.inlineObjectProperties?.embeddedObject);
+  // Images with a text-wrapping layout are positioned objects rather than
+  // inline objects. Google Markdown can omit their reference entirely.
+  const positionedObjects = Object.values(document.positionedObjects || {})
+    .map((object) => object.positionedObjectProperties?.embeddedObject);
   const images = [];
 
-  for (const objectId of objectIds) {
-    const embeddedObject = document.inlineObjects?.[objectId]?.inlineObjectProperties?.embeddedObject;
+  for (const embeddedObject of [...inlineObjects, ...positionedObjects]) {
     const contentUri = embeddedObject?.imageProperties?.contentUri;
     if (!contentUri) continue;
     const imageResponse = await driveRequest(contentUri);
@@ -494,7 +502,11 @@ async function presentationMarkdown(fileId) {
 
 async function presentationInlineImages(file, documentPath) {
   const existing = previousEmbeddedImages[file.id];
-  if (existing?.version === embeddedImagesMetadataVersion && existing.modifiedTime === file.modifiedTime) {
+  if (
+    existing?.version === embeddedImagesMetadataVersion
+    && existing.modifiedTime === file.modifiedTime
+    && Array.isArray(existing.images)
+  ) {
     const available = await Promise.all(existing.images.map(async ({ relativePath }) => {
       try { await stat(insideEmbeddedImagesCache(relativePath)); return true; }
       catch (error) { if (error.code !== "ENOENT") throw error; return false; }
@@ -522,9 +534,14 @@ async function presentationInlineImages(file, documentPath) {
 }
 
 function rewriteEmbeddedImageLinks(markdown, images) {
+  // A previous cache may predate the array-backed image metadata. The caller
+  // normally refreshes it, but never let a malformed cache abort publication.
+  images = Array.isArray(images) ? images : [];
   let imageIndex = 0;
+  const usedImagePaths = new Set();
   const imageMarkdown = (image, alt, sourceImage) => {
     if (!sourceImage) return image;
+    usedImagePaths.add(sourceImage.relativePath);
     return `![${markdownAltText(alt) || sourceImage.alt || "Illustration"}](/assets/${sourceImage.relativePath})`;
   };
 
@@ -542,8 +559,18 @@ function rewriteEmbeddedImageLinks(markdown, images) {
   });
 
   // The definitions are no longer needed after their image references have
-  // been made inline. Remove only Docs' generated image definitions.
-  return rewritten.replace(/^\s*\[image\d+\]:\s*<?https?:\/\/[^\s>]+>?\s*$/gim, "");
+  // been made inline. Google Docs may embed their source as a data URI.
+  rewritten = rewritten.replace(/^\s*\[image\d+\]:\s*<?(?:https?:\/\/\S+|data:image\/\S+)>?\s*$/gim, "");
+
+  // Some Google Docs image layouts have no Markdown reference in the export.
+  // Preserve them at the end of the document rather than silently losing them.
+  const unreferencedImages = images.filter(({ relativePath }) => !usedImagePaths.has(relativePath));
+  if (!unreferencedImages.length) return rewritten;
+
+  const fallbackImages = unreferencedImages
+    .map(({ relativePath, alt }) => `![${alt || "Illustration"}](/assets/${relativePath})`)
+    .join("\n\n");
+  return `${rewritten.trimEnd()}\n\n${fallbackImages}\n`;
 }
 
 async function removeUnusedEmbeddedImages(directory, activePaths) {
