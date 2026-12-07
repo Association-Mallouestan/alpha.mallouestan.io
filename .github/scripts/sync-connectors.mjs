@@ -19,11 +19,11 @@ const enabled = [];
 for (const [name, script] of connectors) {
   const config = await connectorConfig(name);
   if (configValue(config, "enabled") === "true") {
-    enabled.push({ name, script, priority: Number(configValue(config, "priority", "100")) });
+    enabled.push({ name, script });
   }
 }
 
-for (const connector of enabled.sort((a, b) => a.priority - b.priority || a.name.localeCompare(b.name))) {
+for (const connector of enabled) {
   console.log(`Synchronizing ${connector.name} (priority ${connector.priority}).`);
   await run(connector.script, connector.name);
 }
