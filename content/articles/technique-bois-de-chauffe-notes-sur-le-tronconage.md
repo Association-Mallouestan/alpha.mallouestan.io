@@ -1,5 +1,5 @@
 ---
-title: "Notes sur le tronçonage"
+title: "Notes sur le tronçonnage"
 date: "2026-06-27T02:00:00"
 cover-picture: "/assets/images/technique/arbres-bois/gestion-ressources.svg"
 tags:
