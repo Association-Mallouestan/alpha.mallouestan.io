@@ -1,1 +1,11 @@
-[]
+- title: 
+  cover-picture: /assets/images/technique/arbres-bois/gestion-ressources.svg
+  tags:
+    - technique
+    - bois-de-chauffe
+  date: 2024-06-01
+  author: Jane Smith
+  external-url: https://la-frontiere.fr/conseils-pour-les-debutantes-a-la-hache/
+  collection: articles
+  folders: 
+    - bois-de-chauffe-debutant-e-2j
