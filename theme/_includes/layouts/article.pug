@@ -54,14 +54,26 @@ block content
               h3= folder.name
             p.course-playlist-count= `${folder.count} ${folder.count === 1 ? "ressource" : "ressources"}`
             ol.course-playlist-items
-              each resource, resourceIndex in folder.resources
+              - const currentResource = folder.resources[folder.currentIndex]
+              -
+                const sortedResources = [...folder.resources].sort((a, b) => {
+                  return new Date(b.date) - new Date(a.date) // Newest first (swap a and b for oldest first)
+                })
+
+              each resource in sortedResources
+                - const isCurrent = resource === currentResource
+                - const isExternal = Boolean(resource.data["external-url"])
                 - const resourceUrl = resource.data["external-url"] || resource.url
-                - const externalTarget = resource.data["external-url"] ? "_blank" : null
-                li(class=resourceIndex === folder.currentIndex ? "is-current" : null)
-                  if resourceIndex === folder.currentIndex
-                    span(aria-current="page")= resource.data.title || resource.fileSlug.replace(/-/g, " ")
+                - const resourceTitle = resource.data.title || resource.fileSlug.replace(/-/g, " ")
+                li(class=isCurrent ? "is-current" : null)
+                  if isCurrent
+                    span(aria-current="page")= resourceTitle
                   else
-                    a(href=`${main['base-path']}${resourceUrl}` target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= resource.data.title || resource.fileSlug.replace(/-/g, " ")
+                    a(
+                      href=resourceUrl
+                      target=isExternal ? "_blank" : null
+                      rel=isExternal ? "noopener noreferrer" : null
+                    )= resourceTitle
             nav.course-playlist-navigation(aria-label=`Parcourir les ressources de ${folder.name}`)
               if folder.previous
                 a(href=`${main['base-path']}${folder.previous.data["external-url"] || folder.previous.url}` target=folder.previous.data["external-url"] ? "_blank" : null rel=folder.previous.data["external-url"] ? "noopener noreferrer" : null) ← Précédente
