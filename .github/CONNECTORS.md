@@ -13,10 +13,9 @@ Le connecteur GitHub attend `repository` sous la forme `owner/repository`. Les
 connecteurs Git et GitHub utilisent le même importeur et copient `source` vers
 `destination`. Ils sont désactivés par défaut.
 
-`priority` est un nombre : les connecteurs actifs sont exécutés du plus petit
-au plus grand. Cela permet par exemple d'importer `source: content/event` vers
-`destination: content/event` avant le contenu général. En cas d'écriture sur
-le même fichier, le connecteur avec la priorité la plus élevée l'emporte.
-
 Ne placez jamais de valeurs de secrets, clés privées ou tokens dans
 `config/main.yml`.
+
+Si le dépôt Benchpress est privé, ajouter `BENCHPRESS_REPOSITORY_TOKEN` dans
+les secrets du dépôt du site : un fine-grained PAT avec **Contents: Read** sur
+`Association-Mallouestan/benchpress` suffit pour le cloner pendant le build.

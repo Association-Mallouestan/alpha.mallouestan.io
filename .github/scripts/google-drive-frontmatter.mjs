@@ -144,3 +144,63 @@ export function extractLeadingTableFrontMatter(markdown, arrayFields = new Set()
     markdown: bodyLines.join("\n").replace(/^\s*\n/, ""),
   };
 }
+
+export function moveComponentAfterFirstHeading(markdown, componentName) {
+  const lines = markdown.split(/\r?\n/);
+  let componentStart = -1;
+  let componentEnd = -1;
+
+  for (let index = 0; index < lines.length; index += 1) {
+    if (lines[index].trim() !== "```component") continue;
+    const end = lines.findIndex((line, candidate) => candidate > index && line.trim() === "```");
+    if (end < 0) continue;
+    const containsComponent = lines.slice(index + 1, end).some((line) => (
+      line.match(/^\s*name:\s*["']?([a-z0-9-]+)["']?\s*$/)?.[1] === componentName
+    ));
+    if (containsComponent) {
+      componentStart = index;
+      componentEnd = end;
+      break;
+    }
+    index = end;
+  }
+
+  if (componentStart < 0) return markdown;
+
+  const component = lines.slice(componentStart, componentEnd + 1);
+  const body = [...lines.slice(0, componentStart), ...lines.slice(componentEnd + 1)];
+  let fenceCharacter = "";
+  let fenceLength = 0;
+  let headingIndex = -1;
+
+  for (let index = 0; index < body.length; index += 1) {
+    const line = body[index];
+    const fence = line.match(/^\s*(`{3,}|~{3,})/);
+    if (!fenceCharacter && fence) {
+      fenceCharacter = fence[1][0];
+      fenceLength = fence[1].length;
+      continue;
+    }
+    if (fenceCharacter) {
+      const closingFence = line.trim();
+      if (
+        closingFence.length >= fenceLength &&
+        [...closingFence].every((character) => character === fenceCharacter)
+      ) {
+        fenceCharacter = "";
+        fenceLength = 0;
+      }
+      continue;
+    }
+    if (/^#\s+\S/.test(line)) {
+      headingIndex = index;
+      break;
+    }
+  }
+
+  if (headingIndex < 0) return markdown;
+  const before = body.slice(0, headingIndex + 1).join("\n").trimEnd();
+  const after = body.slice(headingIndex + 1).join("\n").trimStart();
+  return `${before}\n\n${component.join("\n").trim()}\n\n${after}`.trimEnd();
+}
+

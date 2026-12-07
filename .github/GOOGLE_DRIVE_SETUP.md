@@ -3,9 +3,9 @@
 Le workflow **Publish Google Drive content to GitHub Pages** récupère
 temporairement le contenu depuis Google Drive, construit le site avec l'image
 `ghcr.io/association-mallouestan/benchpress:latest`, puis le publie sur GitHub
-Pages. Le contenu synchronisé est temporaire : il sert à générer le site et
-n'est pas commité dans le dépôt. Le dossier Drive fourni doit reproduire
-l'arborescence attendue, par exemple :
+Pages. Les fichiers Markdown générés sont commités dans `content/` sur `main`,
+à l'exception de ceux des dossiers définis dans `cache.folders`. Le dossier
+Drive fourni doit reproduire l'arborescence attendue, par exemple :
 
 ```text
 content/
@@ -14,21 +14,32 @@ content/
 └── pages/
 ```
 
-L'option `connectors.google-drive.frontmatter-table-required` dans `config/main.yml`
-est désactivée par défaut. Si elle vaut `true`, seuls les Google Docs qui
-commencent par un tableau de métadonnées sont importés ; les autres sont
-ignorés et ne sont pas publiés.
+L'option `connectors.google-drive.frontmatter-table-required` dans
+`config/main.yml` est
+désactivée par défaut. Si elle vaut `true`, seuls les Google Docs qui commencent
+par un tableau de métadonnées sont importés ; les autres sont ignorés et ne
+sont ni commités dans `content/`, ni publiés.
 
-L'action exporte les Google Docs en Markdown et télécharge les fichiers
-ordinaires (WebP, PNG, PDF, etc.) pour la génération du site.
+`connectors.google-drive.slides` est désactivé par défaut. Lorsqu'il vaut
+`true`, chaque présentation Google Slides devient une page Markdown : le texte
+et les éléments de la présentation sont soumis aux mêmes options de front
+matter, métadonnées, flatten, tags et cache qu'un Google Doc. Les titres,
+paragraphes, listes, gras, italique, liens, tableaux et images sont convertis.
+Les images suivent la même arborescence cache que les images intégrées aux
+Google Docs. La mise en page absolue, les animations et les transitions ne
+peuvent pas être représentées en Markdown.
+
+L'action exporte les Google Docs en Markdown, télécharge les fichiers ordinaires
+(WebP, PNG, PDF, etc.) et crée un commit seulement si un fichier a changé.
 
 ## Connexion sécurisée
 
 GitHub Actions ne peut pas ouvrir une fenêtre « Connect to Google » pendant une
 exécution. Le connecteur utilise donc un compte de service en lecture seule :
 
-1. Dans Google Cloud, activer la **Google Drive API** et créer un compte de
-   service.
+1. Dans Google Cloud, activer les **Google Drive API**, **Google Docs API** et
+   **Google Slides API**
+   et créer un compte de service.
 2. Créer une clé JSON pour ce compte de service.
 3. Partager le dossier Google Drive avec l'adresse e-mail du compte de service,
    avec le rôle **Lecteur**.
@@ -40,6 +51,10 @@ exécution. Le connecteur utilise donc un compte de service en lecture seule :
 6. Ouvrir **Actions → Publish Google Drive content to GitHub Pages → Run
    workflow** pour lancer la publication.
 
+Le connecteur utilise directement cette clé JSON pour demander un jeton OAuth
+temporaire : aucun secret `GOOGLE_ACCESS_TOKEN` ni rôle IAM Token Creator n'est
+nécessaire.
+
 La clé JSON est un secret : ne jamais la mettre dans un fichier du dépôt ou
 dans une page publiée. Une fédération d'identité GitHub/Google est préférable
 pour supprimer cette clé longue durée, mais demande une configuration Google
@@ -47,9 +62,10 @@ Cloud supplémentaire.
 
 ## Build GitHub Pages
 
-Le workflow de déploiement télécharge le contenu Drive dans son runner et le
-monte en lecture seule dans une image construite à partir du `Dockerfile` de
-[`Association-Mallouestan/benchpress`](https://github.com/Association-Mallouestan/benchpress).
+Le workflow de déploiement clone
+[`Association-Mallouestan/benchpress`](https://github.com/Association-Mallouestan/benchpress),
+construit l'image localement avec le cache Docker GitHub Actions, puis y monte
+le contenu Drive en lecture seule.
 Le thème et la configuration restent ceux du dépôt GitHub et sont montés dans
 le conteneur ; l'image sert uniquement d'environnement de construction et exécute
 `npm run build`. Le répertoire `_site` généré est ensuite publié. Cette
@@ -61,22 +77,38 @@ La liste complète des secrets est documentée dans
 
 ## Périmètre de l'import
 
-- Lorsque `connectors.google-drive.slides` vaut `true`, les présentations
-  Google Slides sont également converties en Markdown.
 - Les Google Docs du dossier choisi et de ses sous-dossiers sont exportés en
   Markdown. Un front matter est créé si le document n'en contient pas déjà.
   Un tableau à deux colonnes placé tout au début d'un Google Doc est interprété
   comme son front matter : la première colonne contient les clés (`title`,
-  `tags`, `cover-picture`…), la seconde leurs valeurs. Pour les tags, séparer
-  les valeurs par des virgules, des points-virgules ou des retours à la ligne.
+  `tags`, `cover-picture`, `author`, `description`, `date`, `layout`), la
+  seconde leurs valeurs. Pour les tags, séparer les valeurs par des virgules,
+  des points-virgules ou des retours à la ligne. Les champs sont publiés dans
+  cet ordre : `title`, `date`, `cover-picture`, `tags`, `author`,
+  `description`, `layout`. Une table doit donc comporter deux colonnes :
+
+  ```text
+  | title | Mon article |
+  | --- | --- |
+  | tags | webgl, journal |
+  | author | Cyprien |
+  | description | Une introduction courte. |
+  | layout | article |
+  ```
+
+  `cover-picture` est la clé canonique. `cover-image` est accepté à l'import
+  pour compatibilité et est réécrit sous `cover-picture`.
+  Sa valeur peut être un chemin d'image publié (`/assets/images/...`), une URL
+  d'image HTTPS ou un lien de partage Google Drive vers un fichier image
+  (`https://drive.google.com/file/d/<id>/view`). Ce dernier est converti en
+  URL d'aperçu pour devenir la première page du livre.
   Pour créer une liste dans le front matter, ajouter `[]` à la clé, par exemple
   `files[]` avec les valeurs séparées par des virgules. Le champ `folders` est
   également interprété comme une liste. Le tableau est retiré du contenu publié.
 - Les blocs de code avec langage sont normalisés via
-  `connectors.google-drive.code-mapping` dans `config/main.yml`. Chaque entrée
-  remplace le langage de tous les blocs correspondants exportés depuis Drive,
-  par exemple `textporotype` vers `component`. Le code entre les fences n'est
-  pas modifié.
+  `connectors.google-drive.code-mapping` dans `config/main.yml`. Chaque entrée remplace le
+  langage de tous les blocs correspondants exportés depuis Drive, par exemple
+  `textporotype` vers `component`. Le code entre les fences n'est pas modifié.
 - Les caractères de contrôle exportés par Google Docs sont nettoyés avant la
   construction. Les séparateurs de ligne non imprimables sont convertis en
   retours à la ligne, ce qui conserve les blocs YAML `component` valides.
@@ -116,12 +148,15 @@ La liste complète des secrets est documentée dans
 - Chaque publication repart d'un dossier `content/` temporaire et vide : un
   élément supprimé de Drive disparaît donc de la publication suivante, sans
   modifier l'historique Git.
-- Les images intégrées dans un Google Doc sont téléchargées dans le cache
-  GitHub sous une arborescence miroir : une image du document
-  `articles/philosophie/vegan.md` devient par exemple
-  `images/articles/philosophie/vegan/image-1.png`. Le Markdown est réécrit
-  vers `/assets/images/...`. La Google Docs API doit être activée dans le
-  projet Google Cloud, en plus de la Google Drive API.
+- Les images intégrées dans un Google Doc sont téléchargées sous un nom qui
+  associe le chemin aplati de son document et son SHA-256 complet (64
+  caractères) : une image de `articles/kubernetes/etcd.md` devient par exemple
+  `images/articles-kubernetes-etcd-<sha256-complet>.png`. Les références
+  Markdown de Google Docs, y compris `![][image1]`, sont réécrites vers
+  `/assets/images/articles-kubernetes-etcd-<sha256-complet>.png`. Le build
+  vérifie ensuite que chaque image référencée existe dans le site final. La
+  Google Docs API doit être activée dans le projet Google Cloud, en plus de la
+  Google Drive API.
 
 ## Connecteur Git SSH
 
@@ -130,3 +165,4 @@ il clone `repository` et copie son sous-dossier `source` vers `destination`.
 La clé privée est chargée uniquement dans un agent SSH temporaire depuis le
 secret `GIT_CONNECTOR_SSH_PRIVATE_KEY`.
 Ne placez jamais cette clé dans `config/main.yml`.
+
