@@ -16,7 +16,7 @@ items:
   - title: Ressources
     submenu:
       - title: Techniques
-        url: /t/techniques/
+        url: /t/technique/
       - title: Socle théorique
         url: /f/cadre-theorique/
       - title: Sujets spécifiques

@@ -23,14 +23,14 @@ block content
           - const externalTarget = resource.data["external-url"] ? "_blank" : null
           article.post-card
             if coverPicture
-              a.post-card-image(href!=helpers.withBase(resourceUrl, main['base-path']) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
+              a.post-card-image(href!=resourceUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
                 img(src!=helpers.withBase(coverPicture, main['base-path']) alt="" loading="lazy")
             .post-card-body
               if published
                 time.post-date(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })
               h2
-                a(href!=helpers.withBase(resourceUrl, main['base-path']) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= resourceTitle
+                a(href!=resourceUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= resourceTitle
               p.post-author= resource.data.author || "Le collectif du Mallouestan"
-              a.text-link(href!=helpers.withBase(resourceUrl, main['base-path']) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Lire ${resourceTitle}`) Lire la ressource <span aria-hidden="true">↗</span>
+              a.text-link(href!=resourceUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Lire ${resourceTitle}`) Lire la ressource <span aria-hidden="true">↗</span>
     else
       p.empty-state Aucune ressource dans ce dossier pour le moment.
