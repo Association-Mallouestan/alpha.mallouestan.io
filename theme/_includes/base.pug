@@ -103,18 +103,18 @@ html(lang="fr")
     link(rel="preconnect" href="https://fonts.googleapis.com")
     link(rel="preconnect" href="https://fonts.gstatic.com" crossorigin)
     link(href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400..800&display=swap" rel="stylesheet")
-    link(href=`${basePath}/assets/theme/css/style.css` rel="stylesheet")
+    link(href!= helpers.withBase("/assets/theme/css/style.css", main['base-path']) rel="stylesheet")
 
-    //- Favicons & Couleur de thème (doublon supprimé, syntaxe Pug unifiée)
+    //- Favicons & Couleur de thème 
     meta(name="theme-color" content="#f5f4ef")
-    link(rel="apple-touch-icon" sizes="180x180" href=`${basePath}/assets/images/favicons/apple-touch-icon.png`)
-    link(rel="icon" type="image/png" sizes="32x32" href=`${basePath}/assets/images/favicons/favicon-32x32.png`)
-    link(rel="icon" type="image/png" sizes="16x16" href=`${basePath}/assets/images/favicons/favicon-16x16.png`)
-    link(rel="manifest" href=`${basePath}/assets/pwa/site.webmanifest`)
-    link(rel="mask-icon" href=`${basePath}/assets/images/favicons/safari-pinned-tab.svg` color="#5bbad5")
-    link(rel="shortcut icon" href=`${basePath}/assets/images/favicons/favicon.ico`)
+    link(rel="apple-touch-icon" sizes="180x180" href!= helpers.withBase("/assets/images/favicons/apple-touch-icon.png", main['base-path']))
+    link(rel="icon" type="image/png" sizes="32x32" href!= helpers.withBase("/assets/images/favicons/favicon-32x32.png", main['base-path']))
+    link(rel="icon" type="image/png" sizes="16x16" href!= helpers.withBase("/assets/images/favicons/favicon-16x16.png", main['base-path']))
+    link(rel="manifest" href!= helpers.withBase("/assets/pwa/site.webmanifest", main['base-path']))
+    link(rel="mask-icon" href!= helpers.withBase("/assets/images/favicons/safari-pinned-tab.svg", main['base-path']) color="#5bbad5")
+    link(rel="shortcut icon" href!= helpers.withBase("/assets/images/favicons/favicon.ico", main['base-path']))
     meta(name="msapplication-TileColor" content="#da532c")
-    meta(name="msapplication-config" content=`${basePath}/assets/browserconfig.xml`)
+    meta(name="msapplication-config" content!= helpers.withBase("/assets/browserconfig.xml", main['base-path']))
 
     //- PWA (iOS & Android)
     meta(name="mobile-web-app-capable" content="yes")
@@ -123,13 +123,13 @@ html(lang="fr")
     meta(name="apple-mobile-web-app-status-bar-style" content="default")
 
     //- Scripts
-    script(src=`${basePath}/assets/theme/js/footnotes.js` defer)
-    script(src=`${basePath}/assets/theme/js/service-worker-loader.js` defer)
-    script(src=`${basePath}/assets/theme/js/navigation.js` defer)
-    script(src=`${basePath}/assets/theme/js/home-carousels.js` defer)
-    script(src=`${basePath}/assets/theme/js/article-image-viewer.js` defer)
-    script(src=`${basePath}/assets/theme/js/tabs.js` defer)
-    script(src=`${basePath}/assets/front/register-service-worker.js` defer)
+    script(src!= helpers.withBase("/assets/theme/js/footnotes.js", main['base-path']) defer)
+    script(src!= helpers.withBase("/assets/theme/js/service-worker-loader.js", main['base-path']) defer)
+    script(src!= helpers.withBase("/assets/theme/js/navigation.js", main['base-path']) defer)
+    script(src!= helpers.withBase("/assets/theme/js/home-carousels.js", main['base-path']) defer)
+    script(src!= helpers.withBase("/assets/theme/js/article-image-viewer.js", main['base-path']) defer)
+    script(src!= helpers.withBase("/assets/theme/js/tabs.js", main['base-path']) defer)
+    script(src!= helpers.withBase("/assets/front/register-service-worker.js", main['base-path']) defer)
 
     //- Permet aux templates enfants d'ajouter des balises dans le <head>
     block head
@@ -163,9 +163,9 @@ html(lang="fr")
     header.site-header
       .shell.header-inner
         .brand
-          a.brand-logo-link(href=`${basePath}/` aria-label="Accueil du Mallouestan")
-            img.brand-logo(src=`${basePath}/assets/images/mallouestan-logo.jpg` alt="" width="48" height="48")
-          a.brand-name(href=`${basePath}/`) Le Mallouestan
+          a.brand-logo-link(href!= helpers.withBase("/", main['base-path']) aria-label="Accueil du Mallouestan")
+            img.brand-logo(src!= helpers.withBase("/assets/images/mallouestan-logo.jpg", main['base-path']) alt="" width="48" height="48")
+          a.brand-name(href!= helpers.withBase("/", main['base-path'])) Le Mallouestan
         button.menu-toggle(
           type="button"
           aria-expanded="false"
@@ -185,9 +185,9 @@ html(lang="fr")
                 summary= item.title
                 .site-nav-dropdown
                   each link in item.submenu
-                    a(href=`${basePath}${link.url}`)= link.title
+                    a(href!= helpers.withBase("${link.url}", main['base-path']))= link.title
             else
-              a(href=`${basePath}${item.url}`)= item.title
+              a(href!= helpers.withBase("${item.url}", main['base-path']))= item.title
       button.site-nav-backdrop(
         type="button"
         aria-label="Fermer la navigation"
@@ -201,8 +201,8 @@ html(lang="fr")
 
     footer.site-footer
       .shell.footer-inner
-        a.brand(href=`${basePath}/` aria-label="Accueil du Mallouestan")
-          img.brand-logo(src=`${basePath}/assets/images/mallouestan-logo.jpg` alt="" width="48" height="48")
+        a.brand(href!= helpers.withBase("/", main['base-path']) aria-label="Accueil du Mallouestan")
+          img.brand-logo(src!= helpers.withBase("/assets/images/mallouestan-logo.jpg", main['base-path']) alt="" width="48" height="48")
           span.brand-name Le Mallouestan
         p Un lieu de vie collectif à Souleuvre-en-Bocage (Normandie) autour de la subsistance écoféministe.
         span.footer-note © #{new Date().getFullYear()} Le Mallouestan
