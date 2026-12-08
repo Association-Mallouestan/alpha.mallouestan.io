@@ -1,3 +1,5 @@
+# Domain: publishing.
+# Imports Google Docs content, builds the static site, then deploys Pages.
 name: Publish Google Drive content to GitHub Pages
 
 on:
@@ -22,9 +24,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Install image encoder
+        run: sudo apt-get update && sudo apt-get install --yes webp
+
       - name: Read connector settings
         id: connectors
-        run: node .github/scripts/connector-settings.mjs >> "$GITHUB_OUTPUT"
+        run: node .github/scripts/connectors/core/settings.mjs >> "$GITHUB_OUTPUT"
 
       - name: Check Google Drive credentials
         if: steps.connectors.outputs.google_drive == 'true'
@@ -60,22 +65,15 @@ jobs:
           RCLONE_CONFIG_GDRIVE_ROOT_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_CONTENT_FOLDER_ID }}
           RCLONE_CONFIG_GDRIVE_SERVICE_ACCOUNT_CREDENTIALS: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
         run: |
-          node .github/scripts/sync-google-drive-cache.mjs
+          node .github/scripts/connectors/google-drive/cache.mjs
 
-      - name: Load Git SSH key
-        if: steps.connectors.outputs.git == 'true'
-        uses: webfactory/ssh-agent@v0.9.1
-        with:
-          ssh-private-key: ${{ secrets.GIT_CONNECTOR_SSH_PRIVATE_KEY }}
-
-      - name: Synchronize configured content connectors
-        if: steps.connectors.outputs.google_drive == 'true' || steps.connectors.outputs.git == 'true' || steps.connectors.outputs.github == 'true'
+      - name: Synchronize Google Docs content
+        if: steps.connectors.outputs.google_drive == 'true'
         env:
           GOOGLE_DRIVE_FOLDER_ID: ${{ secrets.GOOGLE_DRIVE_CONTENT_FOLDER_ID }}
           GOOGLE_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_SERVICE_ACCOUNT_JSON }}
           GOOGLE_DRIVE_REPLACE_CONTENT: "true"
-          GITHUB_CONNECTOR_TOKEN: ${{ secrets.GITHUB_CONNECTOR_TOKEN || github.token }}
-        run: node .github/scripts/sync-connectors.mjs
+        run: node .github/scripts/connectors/core/sync.mjs
 
       - name: Save Google Drive content cache
         if: steps.connectors.outputs.google_drive == 'true'
@@ -124,7 +122,7 @@ jobs:
         run: |
           test -f _site/index.html
           test -f _site/assets/theme/css/style.css
-          node .github/scripts/verify-google-drive-images.mjs .cache/google-drive-build-content _site
+          node .github/scripts/connectors/google-drive/verify-images.mjs .cache/google-drive-build-content _site "/${{ github.event.repository.name }}"
 
       - name: Upload Pages artifact
         id: pages-artifact

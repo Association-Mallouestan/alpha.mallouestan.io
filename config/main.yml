@@ -4,8 +4,7 @@ site-url: "association-mallouestan.github.io"
 connectors:
   google-drive:
     enabled: true
-    priority: 10
-    slides: true
+    documents: true
     frontmatter-table-required: false
     code-mapping:
       - source: textproto

@@ -1,21 +1,21 @@
-# Connecteurs de contenu
+# Connecteur Google Docs
 
-Le comportement des connecteurs est défini dans `config/main.yml`, sous
-`connectors`. Les secrets restent exclusivement dans GitHub Actions.
+Le seul connecteur de contenu est Google Docs, via Google Drive. Sa configuration
+se trouve dans `config/main.yml`, sous `connectors.google-drive`.
 
-| Connecteur | Activation | Secret GitHub Actions | Usage |
-| --- | --- | --- | --- |
-| Google Drive/Docs | `connectors.google-drive.enabled` | `GOOGLE_SERVICE_ACCOUNT_JSON`, `GOOGLE_DRIVE_CONTENT_FOLDER_ID` | Compte de service partagé en lecture sur le dossier Drive. |
-| Git SSH | `connectors.git.enabled` | `GIT_CONNECTOR_SSH_PRIVATE_KEY` | Clé privée de lecture du dépôt SSH. |
-| GitHub | `connectors.github.enabled` | `GITHUB_CONNECTOR_TOKEN` (optionnel) | PAT classique ou fine-grained avec permission **Contents: Read**. Sans ce secret, `github.token` est utilisé pour le dépôt courant. |
+- `enabled: true` active la synchronisation.
+- `documents: true` active l’import Google Docs (valeur par défaut).
+- Les images et fichiers ordinaires du dossier Drive sont aussi récupérés.
 
-Le connecteur GitHub attend `repository` sous la forme `owner/repository`. Les
-connecteurs Git et GitHub utilisent le même importeur et copient `source` vers
-`destination`. Ils sont désactivés par défaut.
+Le registre `.github/scripts/connectors/core/modules.mjs` déclare le connecteur,
+et `.github/scripts/connectors/google-drive/modules.mjs` son module Google Docs.
+Le workflow `.github/workflows/sync-google-drive.yml` utilise
+`core/settings.mjs` puis `core/sync.mjs` pour publier le contenu.
 
-Ne placez jamais de valeurs de secrets, clés privées ou tokens dans
-`config/main.yml`.
+Les secrets GitHub Actions requis sont `GOOGLE_SERVICE_ACCOUNT_JSON` et
+`GOOGLE_DRIVE_CONTENT_FOLDER_ID`. Ne jamais les placer dans `config/main.yml`.
+Voir [la configuration Google Drive](GOOGLE_DRIVE_SETUP.md).
 
-Si le dépôt Benchpress est privé, ajouter `BENCHPRESS_REPOSITORY_TOKEN` dans
-les secrets du dépôt du site : un fine-grained PAT avec **Contents: Read** sur
+Si le dépôt Benchpress est privé, ajouter `BENCHPRESS_REPOSITORY_TOKEN` :
+un fine-grained PAT avec **Contents: Read** sur
 `Association-Mallouestan/benchpress` suffit pour le cloner pendant le build.
