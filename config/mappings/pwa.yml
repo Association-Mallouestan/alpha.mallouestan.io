@@ -1,0 +1,4 @@
+source: pwa
+output: true
+passthrough-copy: true
+destination: /assets/pwa

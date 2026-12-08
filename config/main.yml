@@ -1,4 +1,5 @@
-base-path: /alpha.mallouestan.io
+base-path: "/alpha.mallouestan.io/"
+site-url: "association-mallouestan.github.io"
 
 connectors:
   google-drive:
@@ -20,19 +21,3 @@ connectors:
     cache:
       folders:
         - images/
-
-  git:
-    enabled: false
-    priority: 20
-    repository: git@github.com:example/content.git
-    branch: main
-    source: content
-    destination: content
-
-  github:
-    enabled: false
-    priority: 30
-    repository: owner/content
-    branch: main
-    source: content
-    destination: content
