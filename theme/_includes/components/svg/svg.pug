@@ -1,6 +1,6 @@
 figure.svg-card
   img.svg-image(
-    src=`${main['base-path']}${src}`
+    src!=helpers.withBase(src, main['base-path'])
     alt=alt
     loading="lazy"
   )

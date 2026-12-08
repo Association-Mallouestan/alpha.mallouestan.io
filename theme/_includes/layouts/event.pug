@@ -7,7 +7,7 @@ block content
   - const eventDateTime = (value, time) => time ? `${value}T${time}` : value
   article.article-page
     header.article-header.shell--narrow
-      a.back-link(href=`${main['base-path']}/events/`) ← Toutes les rencontres
+      a.back-link(href!=helpers.withBase("/events/", main['base-path'])) ← Toutes les rencontres
       p.eyebrow Rencontres
       h1= eventTitle
       p.event-dates
@@ -21,6 +21,6 @@ block content
     - const coverPicture = locals["cover-picture"]
     if coverPicture
       figure.article-cover.shell
-        img(src=`${main['base-path']}${coverPicture}` alt=eventTitle)
+        img(src!=helpers.withBase(coverPicture, main['base-path']) alt=eventTitle)
     .article-content.shell--narrow.prose
       != content

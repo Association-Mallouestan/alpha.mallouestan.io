@@ -42,15 +42,15 @@ section.latest-section.shell(aria-labelledby="latest-title")
           - const externalTarget = article.data["external-url"] ? "_blank" : null
           article.post-card
             if coverPicture
-              a.post-card-image(href=`${main['base-path']}${articleUrl}` target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
-                img(src=`${main['base-path']}${coverPicture}` alt="" loading="lazy")
+              a.post-card-image(href!=helpers.withBase(articleUrl, main['base-path']) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
+                img(src!=helpers.withBase(coverPicture, main['base-path']) alt="" loading="lazy")
             .post-card-body
               if published
                 time.post-date(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })
               h3
-                a(href=`${main['base-path']}${articleUrl}` target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= articleTitle
+                a(href!=helpers.withBase(articleUrl, main['base-path']) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= articleTitle
               p.post-author= article.data.author || "Le collectif du Mallouestan"
-              a.text-link(href=`${main['base-path']}${articleUrl}` target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Lire ${articleTitle}`)
+              a.text-link(href!=helpers.withBase(articleUrl, main['base-path']) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Lire ${articleTitle}`)
                 | Lire la ressource
                 span(aria-hidden="true") ↗
   else

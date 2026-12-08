@@ -185,9 +185,9 @@ html(lang="fr")
                 summary= item.title
                 .site-nav-dropdown
                   each link in item.submenu
-                    a(href!= helpers.withBase("${link.url}", main['base-path']))= link.title
+                    a(href!= helpers.withBase(link.url, main['base-path']))= link.title
             else
-              a(href!= helpers.withBase("${item.url}", main['base-path']))= item.title
+              a(href!= helpers.withBase(item.url, main['base-path']))= item.title
       button.site-nav-backdrop(
         type="button"
         aria-label="Fermer la navigation"
