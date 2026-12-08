@@ -1104,6 +1104,15 @@ body.menu-open {
   outline-offset: 4px;
 }
 
+.article-image-viewer.svg {
+  background:rgba(255, 255, 255, 0.8);
+
+  .article-image-viewer-close {
+    color:  rgba(0, 0, 0, 0.48);
+    border: 1px solid rgba(0, 0, 0, 0.48);
+  }
+}
+
 @starting-style {
   .article-image-viewer[open] {
     opacity: 0;

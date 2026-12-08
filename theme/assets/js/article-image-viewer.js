@@ -15,6 +15,11 @@
     const openViewer = () => {
       image.focus({ preventScroll: true });
       viewerImage.src = image.currentSrc || image.src;
+      if (image.classList.contains("svg-image")) {
+        viewer.classList.add("svg");
+      } else {
+        viewer.classList.remove("svg");
+      }
       viewerImage.alt = image.alt;
       viewer.showModal();
       closeButton.focus();
