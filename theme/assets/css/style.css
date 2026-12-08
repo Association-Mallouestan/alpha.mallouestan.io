@@ -1836,6 +1836,103 @@ body.menu-open {
     margin-bottom: 48px;
   }
 }
+.tabs {
+  margin-block: 36px;
+  padding: 24px;
+}
+.tabs-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs-trigger {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: #53663e;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.2;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+.tabs-trigger:hover:not([aria-selected=true]) {
+  border-color: var(--accent-deep);
+  background: var(--paper);
+  color: var(--ink);
+}
+.tabs-trigger[aria-selected=true] {
+  border-color: var(--accent-deep);
+  background: var(--accent);
+  color: var(--ink);
+}
+.tabs-trigger:active {
+  transform: scale(0.97);
+}
+.tabs-trigger:focus-visible {
+  outline: 2px solid #53663e;
+  outline-offset: 3px;
+}
+.tabs-panel {
+  animation: tabs-panel-in 180ms ease;
+}
+.tabs-panel[hidden] {
+  display: none;
+}
+.tabs-panel:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid #53663e;
+  outline-offset: 6px;
+}
+.tabs-panel > :last-child {
+  margin-bottom: 0;
+}
+
+@keyframes tabs-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (max-width: 620px) {
+  .tabs {
+    padding: 18px;
+  }
+  .tabs-list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tabs-list::-webkit-scrollbar {
+    display: none;
+  }
+  .tabs-trigger {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tabs-panel {
+    animation: none;
+  }
+}
 .upcoming-events {
   padding-block: 48px 56px;
   border-top: 1px solid var(--line);

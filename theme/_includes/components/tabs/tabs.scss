@@ -1,0 +1,117 @@
+.tabs {
+  margin-block: 36px;
+  padding: 24px;
+
+  &-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 22px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  &-trigger {
+    display: inline-flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 14px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: #53663e;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.2;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      transform 160ms ease;
+
+    &:hover:not([aria-selected="true"]) {
+      border-color: var(--accent-deep);
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    &[aria-selected="true"] {
+      border-color: var(--accent-deep);
+      background: var(--accent);
+      color: var(--ink);
+    }
+
+    &:active {
+      transform: scale(0.97);
+    }
+
+    &:focus-visible {
+      outline: 2px solid #53663e;
+      outline-offset: 3px;
+    }
+  }
+
+  &-panel {
+    animation: tabs-panel-in 180ms ease;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &:focus-visible {
+      border-radius: 6px;
+      outline: 2px solid #53663e;
+      outline-offset: 6px;
+    }
+
+    // Trim trailing bottom margin inside the card container
+    > :last-child {
+      margin-bottom: 0;
+    }
+  }
+}
+
+@keyframes tabs-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 620px) {
+  .tabs {
+    padding: 18px;
+
+    &-list {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
+    }
+
+    &-trigger {
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs-panel {
+    animation: none;
+  }
+}

@@ -1,0 +1,30 @@
+section.tabs
+  if tabs && tabs.length
+    .tabs(data-tabs)
+      .tabs-list(role="tablist" aria-label="Content sections")
+        each tab, index in tabs
+          - const isFirst = index === 0
+          - const tabId = `${groupId}-tab-${index}`
+          - const panelId = `${groupId}-panel-${index}`
+          button.tabs-trigger(
+            type="button"
+            role="tab"
+            id=tabId
+            aria-selected=isFirst ? "true" : "false"
+            aria-controls=panelId
+            tabindex=isFirst ? "0" : "-1"
+          )= tab.title
+
+      .tabs-panels
+        each tab, index in tabs
+          - const isFirst = index === 0
+          - const tabId = `${groupId}-tab-${index}`
+          - const panelId = `${groupId}-panel-${index}`
+          .tabs-panel.prose(
+            role="tabpanel"
+            id=panelId
+            aria-labelledby=tabId
+            tabindex="0"
+            hidden=!isFirst
+          )
+            != md.render(tab.content)
