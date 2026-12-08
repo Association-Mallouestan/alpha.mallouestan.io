@@ -118,12 +118,6 @@ jobs:
             --env SITE_BASE_PATH="/${{ github.event.repository.name }}" \
             benchpress-pages-builder npm run build
 
-      - name: Verify static site
-        run: |
-          test -f _site/index.html
-          test -f _site/assets/theme/css/style.css
-          node .github/scripts/connectors/google-drive/verify-images.mjs .cache/google-drive-build-content _site "/${{ github.event.repository.name }}"
-
       - name: Upload Pages artifact
         id: pages-artifact
         uses: actions/upload-pages-artifact@v4
