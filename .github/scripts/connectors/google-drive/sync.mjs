@@ -631,32 +631,6 @@ function embeddedImagePath(content, extension) {
 }
 
 /**
- * Builds a public URL for a cached embedded image.
- *
- * @param {string} relativePath
- * @returns {string}
- */
-function embeddedImageUrl(relativePath) {
-  return `${baseUrl}/${relativePath.replace(/^\/+/, "")}`;
-}
-
-/**
- * Applies the configured base URL to local Markdown images.
- *
- * @param {string} markdown Source Markdown.
- * @returns {string} Markdown with normalized image URLs.
- */
-function rewriteMarkdownImageUrls(markdown) {
-  return markdown.replace(
-    /(!\[[^\]]*\]\(\s*<?)\/assets\/([^\s)>]+)/g,
-    (match, prefix, relativePath) => {
-      return `${prefix}${embeddedImageUrl(relativePath)}`;
-    }
-  );
-}
-
-
-/**
  * Normalizes image alternative text for Markdown.
  *
  * @param {*} value Alternative text to normalize.
@@ -785,7 +759,7 @@ function responsiveImageAttributes(variants = []) {
   if (!variants.length) return "";
   const sources = variants
     .toSorted((left, right) => left.width - right.width)
-    .map(({ relativePath, width }) => `/assets/${relativePath} ${width}w`)
+    .map(({ relativePath, width }) => `${baseUrl}/assets/${relativePath} ${width}w`)
     .join(", ");
   return ` srcset="${sources}" sizes="(max-width: 768px) 100vw, 1280px"`;
 }
@@ -803,7 +777,7 @@ function responsiveImageAttributes(variants = []) {
  */
 function embeddedImageMarkup({ relativePath, width, height, variants }, alt) {
   const caption = htmlAttribute(alt || "Illustration");
-  const source = `/assets/${relativePath}`;
+  const source = `${baseUrl}/assets/${relativePath}`;
   const dimensions = Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0
     ? ` width="${width}" height="${height}"`
     : "";
@@ -1055,7 +1029,6 @@ async function documentInlineImages(file, documentPath) {
  */
 function rewriteEmbeddedImageLinks(markdown, images) {
 
-  markdown = rewriteMarkdownImageUrls(markdown);
   // A previous cache may predate the array-backed image metadata. The caller
   // normally refreshes it, but never let a malformed cache abort publication.
   images = Array.isArray(images) ? images : [];
