@@ -1169,7 +1169,7 @@ function generatedFrontMatter(document, metadata, folderTags) {
   if (endDate) metadata.endDate = endDate;
 
   const sourceUrl = document.webViewLink || `https://docs.google.com/document/d/${document.id}/edit`;
-  return [
+  const frontMatterLines = [
     "---",
     `title: "${yamlString(metadata.title || document.name)}"`,
     `date: "${yamlString(date)}"`,
@@ -1187,6 +1187,11 @@ function generatedFrontMatter(document, metadata, folderTags) {
     "---",
     "",
   ].join("\n");
+
+  console.log(`Generated front matter for ${document.name} (${document.id})`);
+  console.log(frontMatterLines);
+  
+  return frontMatterLines;
 }
 
 /**
@@ -1339,7 +1344,6 @@ async function syncWorkspaceDocument(file, relativeDirectory, safeName, usedPath
     moveComponentAfterFirstHeading(mappedMarkdown, "three-shader-card"),
     flattenFolderTags(sourceRelativePath),
   );
-  console.log(content);
   
   if (content === null) return console.log(`Ignored ${relativePath}: no leading metadata table.`);
   const changed = await writeTheFile(insideContent(relativePath), content);
