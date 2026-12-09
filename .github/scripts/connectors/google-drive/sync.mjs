@@ -1163,9 +1163,12 @@ function generatedFrontMatter(document, metadata, folderTags) {
   const date = normalizeDate(
     metadata.date || document.modifiedTime?.slice(0, 10) || new Date().toISOString().slice(0, 10),
   );
-  const startDate = normalizeDate(metadata.startDate || metadata.start_date);
+  console.log(`Generated front matter for ${document.name} (${document.id})`);
+  console.log(metadata);
+  
+  const startDate = normalizeDate(metadata.startDate || new Date().toISOString().slice(0, 10));
   if (startDate) metadata.startDate = startDate;
-  const endDate = normalizeDate(metadata.endDate || metadata.end_date);
+  const endDate = normalizeDate(metadata.endDate || new Date().toISOString().slice(0, 10));
   if (endDate) metadata.endDate = endDate;
 
   const sourceUrl = document.webViewLink || `https://docs.google.com/document/d/${document.id}/edit`;
@@ -1188,8 +1191,6 @@ function generatedFrontMatter(document, metadata, folderTags) {
     "",
   ].join("\n");
 
-  console.log(`Generated front matter for ${document.name} (${document.id})`);
-  console.log(frontMatterLines);
   
   return frontMatterLines;
 }
