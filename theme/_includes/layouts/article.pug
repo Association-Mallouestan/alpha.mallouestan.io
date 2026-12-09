@@ -6,14 +6,14 @@ block content
   - const tagHue = tagData.find((tag) => Number.isFinite(tag.metadata.hue))?.metadata.hue
   article.article-page(class=tagHue !== undefined ? "has-tag-hue" : null style=tagHue !== undefined ? `--tag-hue: ${tagHue}` : null)
     header.article-header.shell--narrow
-      a.back-link(href!=helpers.withBase("/ressources/", main['base-path'])) ← Toutes les ressources
+      a.back-link(href!=helpers.withBase("/ressources/", site.basePath)) ← Toutes les ressources
       p.eyebrow Ressources
       h1= articleTitle
       if tagLinks.length
         nav.article-tags(aria-label="Thèmes de la ressource")
           span.article-tags-label Thèmes
           each tag in tagLinks
-            a.tag-link(href!=helpers.withBase(tag.url, main['base-path']))= tag.name
+            a.tag-link(href!=helpers.withBase(tag.url, site.basePath))= tag.name
       .article-byline
         if author
           span= author
@@ -22,7 +22,7 @@ block content
     - const coverPicture = locals["cover-picture"]
     if coverPicture
       figure.article-cover.shell
-        img(src!=helpers.withBase(coverPicture, main['base-path']) alt=articleTitle)
+        img(src!=helpers.withBase(coverPicture, site.basePath) alt=articleTitle)
     .article-content.shell--narrow.prose
       != content
     if folderData.length
@@ -76,9 +76,9 @@ block content
                     )= resourceTitle
             nav.course-playlist-navigation(aria-label=`Parcourir les ressources de ${folder.name}`)
               if folder.previous
-                a(href!=helpers.withBase(folder.previous.data["external-url"] || folder.previous.url, main['base-path']) target=folder.previous.data["external-url"] ? "_blank" : null rel=folder.previous.data["external-url"] ? "noopener noreferrer" : null) ← Précédente
+                a(href!=helpers.withBase(folder.previous.data["external-url"] || folder.previous.url, site.basePath) target=folder.previous.data["external-url"] ? "_blank" : null rel=folder.previous.data["external-url"] ? "noopener noreferrer" : null) ← Précédente
               if folder.next
-                a(href!=helpers.withBase(folder.next.data["external-url"] || folder.next.url, main['base-path']) target=folder.next.data["external-url"] ? "_blank" : null rel=folder.next.data["external-url"] ? "noopener noreferrer" : null) Suivante →
+                a(href!=helpers.withBase(folder.next.data["external-url"] || folder.next.url, site.basePath) target=folder.next.data["external-url"] ? "_blank" : null rel=folder.next.data["external-url"] ? "noopener noreferrer" : null) Suivante →
     footer.article-footer.shell--narrow
-      a.back-link(href!=helpers.withBase("/ressources/", main['base-path'])) ← Plus de ressources
-    script(src!=helpers.withBase("/assets/theme/js/folder-playlist.js", main['base-path']) defer)
+      a.back-link(href!=helpers.withBase("/ressources/", site.basePath)) ← Plus de ressources
+    script(src!=helpers.withBase("/assets/theme/js/folder-playlist.js", site.basePath) defer)

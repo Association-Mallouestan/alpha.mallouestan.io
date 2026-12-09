@@ -8,13 +8,30 @@ block content
     const dateOnly = (value) => value instanceof Date
       ? value.toISOString().slice(0, 10)
       : String(value || "").slice(0, 10)
-    const events = eventCategoryPage
-      ? (tagPage.articles || [])
+    
+    let events = [];
+    if (eventCategoryPage) {
+      console.log("  Event category page")
+      events = (tagPage.articles || [])
           .filter((event) => dateOnly(event.data.startDate) >= today)
           .sort((left, right) =>
             dateOnly(left.data.startDate).localeCompare(dateOnly(right.data.startDate))
           )
-      : pagination.items || []
+    } else if (pastEventsPage) {
+      console.log("  Past events page")
+      events = (pagination.items || [])
+        .filter((event) => dateOnly(event.data.startDate) < today)
+        .sort((left, right) =>
+          dateOnly(right.data.startDate).localeCompare(dateOnly(left.data.startDate))
+        )
+    } else {
+      events = (pagination.items || [])
+        .filter((event) => dateOnly(event.data.startDate) >= today)
+        .sort((left, right) =>
+          dateOnly(left.data.startDate).localeCompare(dateOnly(right.data.startDate))
+        )
+    }
+    
     const formatDate = (value) => value instanceof Date
       ? value
       : value
@@ -39,7 +56,7 @@ block content
       p.eyebrow Rencontres
       h1= eventCategoryPage ? "Formations et stages à venir." : pastEventsPage ? "Rencontres passées." : "Les prochaines rencontres."
       p.page-description= eventCategoryPage ? "Les prochaines formations et les prochains stages proposés au Mallouestan." : pastEventsPage ? "Un retour sur les rencontres, ateliers et moments partagés au Mallouestan." : "Ateliers, chantiers, formations et moments pour se retrouver au Mallouestan."
-      a.text-link(href!=helpers.withBase(eventCategoryPage ? "/events/" : pastEventsPage ? "/events/" : "/events/past/", main['base-path']))= eventCategoryPage ? "Toutes les rencontres" : pastEventsPage ? "Rencontres à venir" : "Rencontres passées"
+      a.text-link(href!=helpers.withBase(eventCategoryPage ? "/events/" : pastEventsPage ? "/events/" : "/events/past/", site.basePath))= eventCategoryPage ? "Toutes les rencontres" : pastEventsPage ? "Rencontres à venir" : "Rencontres passées"
 
     if events.length
       each group in monthGroups
@@ -56,21 +73,21 @@ block content
               - const externalTarget = event.data["external-url"] ? "_blank" : null
               article.post-card
                 if coverPicture
-                  a.post-card-image(href!=helpers.withBase(eventUrl, main['base-path']) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
-                    img(src!=helpers.withBase(coverPicture, main['base-path']) alt="" loading="lazy")
+                  a.post-card-image(href!=helpers.withBase(eventUrl, site.basePath) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
+                    img(src!=helpers.withBase(coverPicture, site.basePath) alt="" loading="lazy")
                 .post-card-body
                   if start
                     time.post-date(datetime=eventDateTime)= `${start.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })}${eventTime}`
                   h3
-                    a(href!=helpers.withBase(eventUrl, main['base-path']) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= eventTitle
+                    a(href!=helpers.withBase(eventUrl, site.basePath) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= eventTitle
                   p.post-author Une rencontre du Mallouestan
-                  a.text-link(href!=helpers.withBase(eventUrl, main['base-path']) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Voir ${eventTitle}`) Voir la rencontre <span aria-hidden="true">↗</span>
+                  a.text-link(href!=helpers.withBase(eventUrl, site.basePath) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Voir ${eventTitle}`) Voir la rencontre <span aria-hidden="true">↗</span>
     else
       p.empty-state= eventCategoryPage ? "Aucune formation ni aucun stage n'est prévu pour le moment." : pastEventsPage ? "Aucune rencontre passée à afficher pour le moment." : "Aucune rencontre n'est prévue pour le moment."
 
     if pagination.href.previous || pagination.href.next
       nav.pagination(aria-label="Pages des rencontres")
         if pagination.href.previous
-          a.button.button-secondary(href!=helpers.withBase(pagination.href.previous, main['base-path']))= pastEventsPage ? "← Rencontres plus récentes" : "← Rencontres précédentes"
+          a.button.button-secondary(href!=helpers.withBase(pagination.href.previous, site.basePath))= pastEventsPage ? "← Rencontres plus récentes" : "← Rencontres précédentes"
         if pagination.href.next
-          a.button.button-secondary(href!=helpers.withBase(pagination.href.next, main['base-path']))= pastEventsPage ? "Rencontres plus anciennes →" : "Rencontres suivantes →"
+          a.button.button-secondary(href!=helpers.withBase(pagination.href.next, site.basePath))= pastEventsPage ? "Rencontres plus anciennes →" : "Rencontres suivantes →"

@@ -4,7 +4,7 @@ output: true
 permalink: /events/:slug
 layout: event
 sortBy: startDate
-date-split: startDate
+sortOrder: desc
 tag-listing:
   path: evenements
   layout: event-list
@@ -18,9 +18,17 @@ listing:
   pagination:
     size: 12
     generatePageOnEmptyData: true
-past-listing:
-  path: events/past
-  layout: event-list
-  pagination:
-    size: 12
-    generatePageOnEmptyData: true
+date-split: 
+  key: startDate
+  ante-listing:
+    path: evenements/passes
+    layout: event-list
+    pagination:
+      size: 12
+      generatePageOnEmptyData: true
+  post-listing:
+    path: evenements/a-venir
+    layout: event-list
+    pagination:
+      size: 12
+      generatePageOnEmptyData: true

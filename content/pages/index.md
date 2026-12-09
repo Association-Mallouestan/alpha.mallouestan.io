@@ -3,7 +3,7 @@ title: "Bienvenue au Mallouestan"
 date: "2025-06-30T02:00:00"
 tags: []
 description: "Lieu de vie collectif à Souleuvre-en-Bocage, le Mallouestan explore et partage des alternatives."
-layout: "layouts/home.pug"
+layout: "layouts/bare.pug"
 google-drive-id: "1VAlJdYaujsMZ1ERTWeeaLBkACv0yzWFiAQYZb9jDdYs"
 source-url: "https://docs.google.com/document/d/1VAlJdYaujsMZ1ERTWeeaLBkACv0yzWFiAQYZb9jDdYs/edit?usp=drivesdk"
 ---

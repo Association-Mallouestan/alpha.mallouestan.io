@@ -1,12 +1,12 @@
 section.project-intro.shell
   .project-intro-image
-    img(src!=helpers.withBase(image, main['base-path']) alt=imageAlt loading="lazy")
+    img(src!=helpers.withBase(image, site.basePath) alt=imageAlt loading="lazy")
   .project-intro-copy
     p.eyebrow= eyebrow
     h2= title
     p= description
     .project-intro-links
       each link in links
-        a.text-link(href!=helpers.withBase(link.href, main['base-path']) target=link.external ? "_blank" : null rel=link.external ? "noopener noreferrer" : null)
+        a.text-link(href!=helpers.withBase(link.href, site.basePath) target=link.external ? "_blank" : null rel=link.external ? "noopener noreferrer" : null)
           = link.text
           span(aria-hidden="true") ↗

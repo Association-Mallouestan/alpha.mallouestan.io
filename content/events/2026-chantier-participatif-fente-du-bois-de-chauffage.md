@@ -1,6 +1,7 @@
 ---
 title: "Chantier participatif fente du bois de chauffage"
 date: "2026-06-27T02:00:00"
+startDate: "2026-12-20"
 cover-picture: "/assets/images/technique/arbres-bois/arbres-trognes-cepees.svg"
 tags:
   - "2026"
@@ -11,7 +12,6 @@ folders:
 google-drive-id: "18EcY3pLZCbPinFVeeXeUkCk0XwnjnwhifDIMhm-qd_k"
 source-url: "https://docs.google.com/document/d/18EcY3pLZCbPinFVeeXeUkCk0XwnjnwhifDIMhm-qd_k/edit?usp=drivesdk"
 ---
-### 
 
 ### Se chauffer au bois
 

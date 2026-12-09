@@ -6,15 +6,15 @@ section.home-hero.shell
       em= emphasis
     p.hero-description= description
     .hero-actions
-      a.button.button-primary(href!=helpers.withBase(buttonLink, main['base-path']))
+      a.button.button-primary(href!=helpers.withBase(buttonLink, site.basePath))
         = buttonText
         span(aria-hidden="true") ↗
       if secondaryButtonText
-        a.button.button-secondary(href!=helpers.withBase(secondaryButtonLink, main['base-path']))
+        a.button.button-secondary(href!=helpers.withBase(secondaryButtonLink, site.basePath))
           = secondaryButtonText
           span(aria-hidden="true") ↗
   if image
-    img.hero-image(src!=helpers.withBase(image, main['base-path']) alt=imageAlt || "")
+    img.hero-image(src!=helpers.withBase(image, site.basePath) alt=imageAlt || "")
   else
     .hero-stamp(aria-hidden="true")
       span Un lieu

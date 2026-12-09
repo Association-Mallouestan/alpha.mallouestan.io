@@ -1,6 +1,22 @@
 base-path: "/alpha.mallouestan.io/"
 site-url: "association-mallouestan.github.io"
 
+front-caching: 
+  # Cache prefix for all cached URLs. 
+  cache-prefix: mallouestan-site-
+
+  # Cache all pages in these configured collections in addition to sitemap pages.
+  # Example: [articles, events]
+  collections:
+    - pages
+
+  # Maximum number of URLs taken from the sitemap for precaching.
+  sitemap-page-limit: 108
+
+  expiry:
+    default-seconds: 3600
+    images-seconds: 432000
+
 connectors:
   google-drive:
     enabled: true
