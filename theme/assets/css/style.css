@@ -1793,6 +1793,371 @@ body.menu-open {
     padding-block: 24px 48px;
   }
 }
+.save-date {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(28px, 4vw, 52px);
+  margin-block: 36px 56px;
+  padding: clamp(24px, 4vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.save-date-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.save-date-top .eyebrow {
+  margin: 0;
+}
+.save-date-countdown {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: #53663e;
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.save-date-countdown[hidden] {
+  display: none;
+}
+.save-date-countdown.is-live {
+  border-color: var(--accent-deep);
+  background: var(--accent);
+  color: var(--ink);
+}
+.save-date-countdown.is-live::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink);
+  content: "";
+}
+.save-date-countdown.is-past {
+  color: var(--muted);
+}
+.save-date-heading {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: clamp(28px, 3.4vw, 40px);
+  font-weight: 400;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+.save-date-sep {
+  margin-inline: 10px;
+  color: var(--muted);
+}
+.save-date-time {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 14px 0 0;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.save-date-tz {
+  margin-left: 10px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.save-date-location {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.save-date-actions {
+  margin-top: 22px;
+}
+.save-date-visuals {
+  display: flex;
+  align-items: stretch;
+  gap: 16px;
+}
+.save-date-calendar {
+  width: 224px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 480ms ease, transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.save-date-calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.save-date-month {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.save-date-day-badge {
+  display: inline-grid;
+  min-width: 26px;
+  height: 24px;
+  place-items: center;
+  padding-inline: 6px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.save-date-weekdays, .save-date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  row-gap: 3px;
+  text-align: center;
+}
+.save-date-weekdays {
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+.save-date-cell {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  height: 25px;
+  place-items: center;
+  color: var(--ink);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.save-date-cell.is-empty {
+  pointer-events: none;
+}
+.save-date-cell.is-start, .save-date-cell.is-end, .save-date-cell.is-range {
+  font-weight: 700;
+}
+.save-date-cell.is-start::before, .save-date-cell.is-end::before, .save-date-cell.is-range::before {
+  position: absolute;
+  z-index: -1;
+  inset: 1px 0;
+  background: var(--accent);
+  opacity: 0;
+  transform: scale(0.65);
+  transition: opacity 320ms ease, transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: calc(260ms + var(--range-step, 0) * 55ms);
+  content: "";
+}
+.save-date-cell.is-range::before {
+  background: rgba(215, 237, 117, 0.48);
+}
+.save-date-cell.is-start::before {
+  left: 1px;
+  border-radius: 999px 0 0 999px;
+  border: 1px solid var(--accent-deep);
+  border-right: 0;
+}
+.save-date-cell.is-end::before {
+  right: 1px;
+  border-radius: 0 999px 999px 0;
+  border: 1px solid var(--accent-deep);
+  border-left: 0;
+}
+.save-date-cell.is-single::before {
+  inset: 1px;
+  border: 1px solid var(--accent-deep);
+  border-radius: 999px;
+}
+.save-date-clock {
+  display: flex;
+  width: 176px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 480ms ease 90ms, transform 560ms cubic-bezier(0.22, 1, 0.36, 1) 90ms;
+}
+.save-date-clock-svg {
+  display: block;
+  width: 132px;
+  height: 132px;
+  overflow: visible;
+}
+.save-date-clock-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.save-date-clock-arrow {
+  color: #53663e;
+}
+
+.clock-face {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+
+.clock-arc-fill {
+  fill: none;
+  stroke: rgba(215, 237, 117, 0.44);
+  stroke-width: 32;
+  stroke-dasharray: 0 720;
+  transition: stroke-dasharray 1250ms cubic-bezier(0.22, 1, 0.36, 1) 420ms;
+}
+
+.clock-arc-rim {
+  fill: none;
+  stroke: var(--accent-deep);
+  stroke-width: 2.5;
+  stroke-dasharray: 0 720;
+  transition: stroke-dasharray 1250ms cubic-bezier(0.22, 1, 0.36, 1) 420ms;
+}
+
+.clock-ticks line {
+  stroke: #b9bdb2;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+.clock-ticks line.is-quarter {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.clock-hand {
+  transform-origin: 100px 100px;
+  transform: rotate(0deg);
+}
+.clock-hand line {
+  stroke: var(--ink);
+  stroke-linecap: round;
+}
+.clock-hand--hour {
+  transition: transform 1550ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
+}
+.clock-hand--hour line {
+  stroke-width: 3.6;
+}
+.clock-hand--minute {
+  transition: transform 1850ms cubic-bezier(0.16, 1, 0.3, 1) 140ms;
+}
+.clock-hand--minute line {
+  stroke: #53663e;
+  stroke-width: 2.4;
+}
+
+.clock-pin-outer {
+  fill: var(--ink);
+}
+
+.clock-pin-inner {
+  fill: var(--accent);
+}
+
+.save-date.is-animated .save-date-calendar,
+.save-date.is-animated .save-date-clock {
+  opacity: 1;
+  transform: translateY(0);
+}
+.save-date.is-animated .save-date-cell.is-start::before,
+.save-date.is-animated .save-date-cell.is-end::before,
+.save-date.is-animated .save-date-cell.is-range::before {
+  opacity: 1;
+  transform: scale(1);
+}
+.save-date.is-animated .clock-hand--hour {
+  transform: rotate(calc(360deg + var(--hour-angle, 0deg)));
+}
+.save-date.is-animated .clock-hand--minute {
+  transform: rotate(calc(720deg + var(--minute-angle, 0deg)));
+}
+.save-date.is-animated .clock-arc-fill,
+.save-date.is-animated .clock-arc-rim {
+  stroke-dasharray: var(--arc-minutes, 0) 720;
+}
+
+@media (max-width: 860px) {
+  .save-date {
+    grid-template-columns: 1fr;
+  }
+  .save-date-visuals {
+    justify-content: flex-start;
+  }
+}
+@media (max-width: 620px) {
+  .save-date {
+    padding: 20px;
+  }
+  .save-date-visuals {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .save-date-calendar, .save-date-clock {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-date-calendar,
+  .save-date-clock {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .save-date-cell.is-start::before,
+  .save-date-cell.is-end::before,
+  .save-date-cell.is-range::before {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .save-date .clock-hand--hour,
+  .save-date.is-animated .clock-hand--hour {
+    transform: rotate(var(--hour-angle, 0deg));
+    transition: none;
+  }
+  .save-date .clock-hand--minute,
+  .save-date.is-animated .clock-hand--minute {
+    transform: rotate(var(--minute-angle, 0deg));
+    transition: none;
+  }
+  .clock-arc-fill,
+  .clock-arc-rim {
+    stroke-dasharray: var(--arc-minutes, 0) 720;
+    transition: none;
+  }
+}
 .support-section {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(220px, 300px);

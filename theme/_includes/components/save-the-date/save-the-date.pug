@@ -1,0 +1,369 @@
+//- Standalone partial (compatible with Pug's `with` parser & customMarkdownEngine)
+//- Reads: startDate, endDate, and optional options / title / description / location / timezone
+
+-
+  function parseISO(input) {
+    if (!input) return null;
+    var str = (input instanceof Date ? input.toISOString() : String(input)).trim();
+    var match = str.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+
+    if (match) {
+      var y = Number(match[1]);
+      var mo = Number(match[2]) - 1;
+      var d = Number(match[3]);
+      var h = match[4] ? Number(match[4]) : 0;
+      var mi = match[5] ? Number(match[5]) : 0;
+      var s = match[6] ? Number(match[6]) : 0;
+      return {
+        date: new Date(y, mo, d, h, mi, s),
+        year: y,
+        month: mo,
+        day: d,
+        hours: h,
+        minutes: mi,
+        hasTime: Boolean(match[4]),
+        raw: str
+      };
+    }
+
+    var dObj = input instanceof Date ? input : new Date(str);
+    if (isNaN(dObj.getTime())) return null;
+
+    return {
+      date: dObj,
+      year: dObj.getFullYear(),
+      month: dObj.getMonth(),
+      day: dObj.getDate(),
+      hours: dObj.getHours(),
+      minutes: dObj.getMinutes(),
+      hasTime: true,
+      raw: str
+    };
+  }
+
+  function pad2(n) {
+    return n < 10 ? '0' + n : String(n);
+  }
+
+  var rawStart = typeof startDate !== 'undefined' ? startDate : null;
+  var rawEnd = typeof endDate !== 'undefined' ? endDate : null;
+  var opts = (typeof options !== 'undefined' && options) ? options : {
+    title: typeof title !== 'undefined' ? title : undefined,
+    description: typeof description !== 'undefined' ? description : undefined,
+    location: typeof location !== 'undefined' ? location : undefined,
+    timezone: typeof timezone !== 'undefined' ? timezone : undefined
+  };
+
+  var start = parseISO(rawStart);
+  var end = parseISO(rawEnd);
+  var model = null;
+
+  if (start) {
+    var locale = opts.locale || 'en-GB';
+    var isSameDay = !end || (
+      start.year === end.year &&
+      start.month === end.month &&
+      start.day === end.day
+    );
+
+    var monthYearLabel = new Intl.DateTimeFormat(locale, {
+      month: 'long',
+      year: 'numeric'
+    }).format(start.date);
+
+    var fullStartDate = new Intl.DateTimeFormat(locale, {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    }).format(start.date);
+
+    var endFormatOpts = {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short'
+    };
+    if (end && start.year !== end.year) {
+      endFormatOpts.year = 'numeric';
+    }
+    var fullEndDate = (!isSameDay && end)
+      ? new Intl.DateTimeFormat(locale, endFormatOpts).format(end.date)
+      : null;
+
+    var startTimeLabel = start.hasTime ? (pad2(start.hours) + ':' + pad2(start.minutes)) : null;
+    var endTimeLabel = (end && end.hasTime) ? (pad2(end.hours) + ':' + pad2(end.minutes)) : null;
+
+    var firstDayRaw = new Date(start.year, start.month, 1).getDay();
+    var leadingBlanks = (firstDayRaw + 6) % 7;
+    var daysInMonth = new Date(start.year, start.month + 1, 0).getDate();
+    var startDayTs = new Date(start.year, start.month, start.day).getTime();
+    var endDayTs = end ? new Date(end.year, end.month, end.day).getTime() : startDayTs;
+
+    var cells = [];
+    for (var b = 0; b < leadingBlanks; b++) {
+      cells.push({ empty: true });
+    }
+
+    var rangeStep = 0;
+    for (var dayNum = 1; dayNum <= daysInMonth; dayNum++) {
+      var cellTs = new Date(start.year, start.month, dayNum).getTime();
+      var isStart = cellTs === startDayTs;
+      var isEnd = endDayTs > startDayTs && cellTs === endDayTs;
+      var isRange = cellTs > startDayTs && cellTs < endDayTs;
+      var isSelected = isStart || isEnd || isRange;
+      var classes = [];
+      if (isStart) classes.push('is-start');
+      if (isEnd) classes.push('is-end');
+      if (isRange) classes.push('is-range');
+      if (isStart && isSameDay) classes.push('is-single');
+
+      cells.push({
+        empty: false,
+        day: dayNum,
+        cls: classes.join(' '),
+        style: isSelected ? ('--range-step: ' + (rangeStep++) + ';') : null
+      });
+    }
+
+    var ticks = [];
+    for (var t = 0; t < 12; t++) {
+      var isQ = (t % 3 === 0);
+      ticks.push({
+        cls: isQ ? 'is-quarter' : null,
+        y1: isQ ? '19' : '22',
+        y2: isQ ? '29' : '27',
+        transform: 'rotate(' + (t * 30) + ' 100 100)'
+      });
+    }
+
+    var startMinutes12 = ((start.hours % 12) * 60) + start.minutes;
+    var hourAngle = (startMinutes12 / 720) * 360;
+    var minuteAngle = (start.minutes / 60) * 360;
+    var arcRotation = hourAngle - 90;
+
+    var durationMinutes = 0;
+    if (end && start.hasTime && end.hasTime) {
+      var diffMins = Math.round((end.date.getTime() - start.date.getTime()) / 60000);
+      if (diffMins > 0) {
+        if (isSameDay) {
+          durationMinutes = Math.min(diffMins, 720);
+        } else {
+          var dailySpan = (((end.hours - start.hours + 24) % 24) * 60) + (end.minutes - start.minutes);
+          durationMinutes = Math.min(dailySpan, 720);
+        }
+      }
+    }
+
+    var gCalUrl = null;
+    if (opts.googleCalendar !== false) {
+      var toStamp = function(p) {
+        var utcSuffix = /Z$/i.test(p.raw) ? 'Z' : '';
+        return String(p.year) + pad2(p.month + 1) + pad2(p.day) + 'T' + pad2(p.hours) + pad2(p.minutes) + '00' + utcSuffix;
+      };
+      var fallbackEnd = end || parseISO(new Date(start.date.getTime() + 3600000));
+      var queryParts = [
+        'action=TEMPLATE',
+        'text=' + encodeURIComponent(opts.title || 'Event'),
+        'dates=' + encodeURIComponent(toStamp(start) + '/' + toStamp(fallbackEnd))
+      ];
+      if (opts.description) queryParts.push('details=' + encodeURIComponent(opts.description));
+      if (opts.location) queryParts.push('location=' + encodeURIComponent(opts.location));
+      if (opts.timezone) queryParts.push('ctz=' + encodeURIComponent(opts.timezone));
+      gCalUrl = 'https://calendar.google.com/calendar/render?' + queryParts.join('&');
+    }
+
+    model = {
+      startRaw: start.raw,
+      endRaw: end ? end.raw : '',
+      eyebrow: opts.eyebrow || 'Save the Date',
+      monthYearLabel: monthYearLabel,
+      dayBadge: pad2(start.day),
+      fullStartDate: fullStartDate,
+      fullEndDate: fullEndDate,
+      startTimeLabel: startTimeLabel,
+      endTimeLabel: endTimeLabel,
+      timezone: opts.timezone || null,
+      location: opts.location || null,
+      gCalUrl: gCalUrl,
+      weekdays: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+      cells: cells,
+      ticks: ticks,
+      durationMinutes: durationMinutes,
+      arcTransform: 'rotate(' + arcRotation.toFixed(2) + ' 100 100)',
+      inlineVars: '--hour-angle: ' + hourAngle.toFixed(2) + 'deg; --minute-angle: ' + minuteAngle.toFixed(2) + 'deg; --arc-minutes: ' + Math.max(0, durationMinutes) + ';'
+    };
+  }
+
+if model
+  section.save-date(
+    data-save-date
+    data-start-iso=model.startRaw
+    data-end-iso=model.endRaw
+    style=model.inlineVars
+  )
+    .save-date-details
+      .save-date-top
+        p.eyebrow= model.eyebrow
+        span.save-date-countdown(data-countdown hidden)
+
+      h2.save-date-heading
+        if model.fullEndDate
+          | #{model.fullStartDate}
+          span.save-date-sep(aria-hidden="true") —
+          | #{model.fullEndDate}
+        else
+          | #{model.fullStartDate}
+
+      if model.startTimeLabel
+        p.save-date-time
+          time(datetime=model.startRaw)= model.startTimeLabel
+          if model.endTimeLabel
+            span.date-separator(aria-hidden="true") →
+            time(datetime=model.endRaw)= model.endTimeLabel
+          if model.timezone
+            span.save-date-tz= model.timezone
+
+      if model.location
+        p.save-date-location= model.location
+
+      if model.gCalUrl
+        .save-date-actions
+          a.text-link(
+            href=model.gCalUrl
+            target="_blank"
+            rel="noopener noreferrer"
+          )
+            | Add to Google Calendar
+            span(aria-hidden="true") ↗
+
+    .save-date-visuals(aria-hidden="true")
+      .save-date-calendar
+        .save-date-calendar-header
+          span.save-date-month= model.monthYearLabel
+          span.save-date-day-badge= model.dayBadge
+
+        .save-date-weekdays
+          each wd in model.weekdays
+            span= wd
+
+        .save-date-grid
+          each cell in model.cells
+            if cell.empty
+              span.save-date-cell.is-empty
+            else
+              span.save-date-cell(class=cell.cls style=cell.style)= cell.day
+
+      .save-date-clock
+        svg.save-date-clock-svg(viewBox="0 0 200 200")
+          circle.clock-face(cx="100" cy="100" r="88")
+
+          if model.durationMinutes > 0
+            circle.clock-arc-fill(
+              cx="100"
+              cy="100"
+              r="52"
+              pathLength="720"
+              transform=model.arcTransform
+            )
+            circle.clock-arc-rim(
+              cx="100"
+              cy="100"
+              r="68"
+              pathLength="720"
+              transform=model.arcTransform
+            )
+
+          g.clock-ticks
+            each tick in model.ticks
+              line(
+                x1="100"
+                y1=tick.y1
+                x2="100"
+                y2=tick.y2
+                class=tick.cls
+                transform=tick.transform
+              )
+
+          g.clock-hand.clock-hand--hour
+            line(x1="100" y1="110" x2="100" y2="54")
+          g.clock-hand.clock-hand--minute
+            line(x1="100" y1="114" x2="100" y2="34")
+
+          circle.clock-pin-outer(cx="100" cy="100" r="5.5")
+          circle.clock-pin-inner(cx="100" cy="100" r="2.2")
+
+        if model.startTimeLabel
+          .save-date-clock-caption
+            span= model.startTimeLabel
+            if model.endTimeLabel
+              span.save-date-clock-arrow →
+              span= model.endTimeLabel
+
+  script.
+    (function () {
+      var sections = document.querySelectorAll('[data-save-date]');
+      if (!sections.length) return;
+
+      function updateCountdown(el) {
+        var badge = el.querySelector('[data-countdown]');
+        if (!badge) return;
+
+        var start = new Date(el.dataset.startIso);
+        var end = el.dataset.endIso ? new Date(el.dataset.endIso) : new Date(start.getTime() + 3600000);
+        if (isNaN(start.getTime())) return;
+
+        var now = new Date();
+        var diffMs = start.getTime() - now.getTime();
+        badge.classList.remove('is-live', 'is-past');
+
+        if (now >= start && now <= end) {
+          badge.textContent = 'Happening now';
+          badge.classList.add('is-live');
+        } else if (now > end) {
+          badge.textContent = 'Past event';
+          badge.classList.add('is-past');
+        } else {
+          var totalMins = Math.max(1, Math.ceil(diffMs / 60000));
+          var days = Math.floor(totalMins / 1440);
+          var hours = Math.floor((totalMins % 1440) / 60);
+          var mins = totalMins % 60;
+
+          if (days > 1) {
+            badge.textContent = 'In ' + days + ' days';
+          } else if (days === 1) {
+            badge.textContent = 'Tomorrow';
+          } else if (hours >= 1) {
+            badge.textContent = 'In ' + hours + 'h ' + mins + 'm';
+          } else {
+            badge.textContent = 'In ' + mins + 'm';
+          }
+        }
+
+        badge.hidden = false;
+      }
+
+      var observer = ('IntersectionObserver' in window)
+        ? new IntersectionObserver(function (entries, obs) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('is-animated');
+                obs.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.25 })
+        : null;
+
+      sections.forEach(function (section) {
+        if (section.dataset.saveDateReady) return;
+        section.dataset.saveDateReady = 'true';
+
+        updateCountdown(section);
+        window.setInterval(function () { updateCountdown(section); }, 60000);
+
+        if (observer) {
+          observer.observe(section);
+        } else {
+          section.classList.add('is-animated');
+        }
+      });
+    })();
