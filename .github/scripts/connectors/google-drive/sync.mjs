@@ -418,40 +418,25 @@ function yamlString(value) {
 }
 
 /**
- * Normalizes date strings to ISO-style date-time format.
- * Uses the current local date and time for date-only strings.
+ * Normalizes a date-time string while preserving other values.
  *
- * @param {*} value Date value to normalize.
- * @returns {*} Normalized date-time or original value.
+ * @param {*} value Date value to normalize when it is a string.
+ * @returns {*} ISO-style date-time string for recognized inputs; the original value otherwise, including nonstring values.
+ *
+ * @example
+ * normalizeDate("2026-12-08 19:30 +0100");
+ * // => "2026-12-08T19:30+01:00"
  */
 function normalizeDate(value) {
   if (typeof value !== "string") return value;
 
-  const date = value.trim();
-
-  // Date without time: use current local date and time
-  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    const now = new Date();
-    const pad = (n) => String(n).padStart(2, "0");
-
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
-  }
-
-  const match = date.match(
-    /^(\d{4}-\d{2}-\d{2})(?:T|[ \t]+)(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(?:\s*(Z|[+-]\d{2}:?\d{2}))?$/i
+  const match = value.trim().match(
+    /^(\d{4}-\d{2}-\d{2})[ \t]+(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(?:\s*(Z|[+-]\d{2}:?\d{2}))?$/i,
   );
-
   if (!match) return value;
 
-  const time = match[2].length === 5
-    ? `${match[2]}:00`
-    : match[2];
-
-  const timezone = (match[3] || "")
-    .replace(/^([+-]\d{2})(\d{2})$/, "$1:$2")
-    .toUpperCase();
-
-  return `${match[1]}T${time}${timezone}`;
+  const timezone = match[3]?.replace(/^([+-]\d{2})(\d{2})$/, "$1:$2").toUpperCase() || "";
+  return `${match[1]}T${match[2]}${timezone}`;
 }
 
 /**
@@ -1178,6 +1163,11 @@ function generatedFrontMatter(document, metadata, folderTags) {
   const date = normalizeDate(
     metadata.date || document.modifiedTime?.slice(0, 10) || new Date().toISOString().slice(0, 10),
   );
+  const startDate = normalizeDate(metadata.startDate || metadata.start_date);
+  if (startDate) metadata.startDate = startDate;
+  const endDate = normalizeDate(metadata.endDate || metadata.end_date);
+  if (endDate) metadata.endDate = endDate;
+
   const sourceUrl = document.webViewLink || `https://docs.google.com/document/d/${document.id}/edit`;
   return [
     "---",
