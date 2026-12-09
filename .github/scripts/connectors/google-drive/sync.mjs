@@ -1164,12 +1164,12 @@ function generatedFrontMatter(document, metadata, folderTags) {
     metadata.date || document.modifiedTime?.slice(0, 10) || new Date().toISOString().slice(0, 10),
   );
   console.log(`Generated front matter for ${document.name} (${document.id})`);
-  console.log(metadata);
+  console.log(metadata.enddate, metadata.startdate);
   
-  const startDate = normalizeDate(metadata.startDate || new Date().toISOString().slice(0, 10));
-  if (startDate) metadata.startDate = startDate;
-  const endDate = normalizeDate(metadata.endDate || new Date().toISOString().slice(0, 10));
-  if (endDate) metadata.endDate = endDate;
+  const startDate = normalizeDate(metadata.startdate || new Date().toISOString().slice(0, 10));
+  if (startDate) metadata.startdate = startDate;
+  const endDate = normalizeDate(metadata.enddate || new Date().toISOString().slice(0, 10));
+  if (endDate) metadata.enddate = endDate;
 
   const sourceUrl = document.webViewLink || `https://docs.google.com/document/d/${document.id}/edit`;
   const frontMatterLines = [
