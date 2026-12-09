@@ -641,6 +641,22 @@ function embeddedImageUrl(relativePath) {
 }
 
 /**
+ * Applies the configured base URL to local Markdown images.
+ *
+ * @param {string} markdown Source Markdown.
+ * @returns {string} Markdown with normalized image URLs.
+ */
+function rewriteMarkdownImageUrls(markdown) {
+  return markdown.replace(
+    /(!\[[^\]]*\]\(\s*<?)\/assets\/([^\s)>]+)/g,
+    (match, prefix, relativePath) => {
+      return `${prefix}${embeddedImageUrl(relativePath)}`;
+    }
+  );
+}
+
+
+/**
  * Normalizes image alternative text for Markdown.
  *
  * @param {*} value Alternative text to normalize.
@@ -1038,6 +1054,8 @@ async function documentInlineImages(file, documentPath) {
  * @returns {string} Markdown with local figure markup and unused images appended; malformed nonarray images are treated as empty.
  */
 function rewriteEmbeddedImageLinks(markdown, images) {
+
+  markdown = rewriteMarkdownImageUrls(markdown);
   // A previous cache may predate the array-backed image metadata. The caller
   // normally refreshes it, but never let a malformed cache abort publication.
   images = Array.isArray(images) ? images : [];
