@@ -141,7 +141,7 @@ const embeddedImagesMetadataVersion = 13;
 const createProcess = promisify(executeFile);
 const responsiveImageWidths = Object.freeze([768, 1280]);
 const responsiveImageExtensions = new Set(["jpg", "png"]);
-const baseUrl = "alpha.mallouestan.io/";
+const baseUrl = "alpha.mallouestan.io";
 if (!folderId || !serviceAccountJson) {
   throw new Error("GOOGLE_DRIVE_FOLDER_ID and GOOGLE_SERVICE_ACCOUNT_JSON are required.");
 }
