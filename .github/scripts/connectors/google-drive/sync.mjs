@@ -418,25 +418,40 @@ function yamlString(value) {
 }
 
 /**
- * Normalizes a date-time string while preserving other values.
+ * Normalizes date strings to ISO-style date-time format.
+ * Uses the current local date and time for date-only strings.
  *
- * @param {*} value Date value to normalize when it is a string.
- * @returns {*} ISO-style date-time string for recognized inputs; the original value otherwise, including nonstring values.
- *
- * @example
- * normalizeDate("2026-12-08 19:30 +0100");
- * // => "2026-12-08T19:30+01:00"
+ * @param {*} value Date value to normalize.
+ * @returns {*} Normalized date-time or original value.
  */
 function normalizeDate(value) {
   if (typeof value !== "string") return value;
 
-  const match = value.trim().match(
-    /^(\d{4}-\d{2}-\d{2})[ \t]+(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(?:\s*(Z|[+-]\d{2}:?\d{2}))?$/i,
+  const date = value.trim();
+
+  // Date without time: use current local date and time
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, "0");
+
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  }
+
+  const match = date.match(
+    /^(\d{4}-\d{2}-\d{2})(?:T|[ \t]+)(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(?:\s*(Z|[+-]\d{2}:?\d{2}))?$/i
   );
+
   if (!match) return value;
 
-  const timezone = match[3]?.replace(/^([+-]\d{2})(\d{2})$/, "$1:$2").toUpperCase() || "";
-  return `${match[1]}T${match[2]}${timezone}`;
+  const time = match[2].length === 5
+    ? `${match[2]}:00`
+    : match[2];
+
+  const timezone = (match[3] || "")
+    .replace(/^([+-]\d{2})(\d{2})$/, "$1:$2")
+    .toUpperCase();
+
+  return `${match[1]}T${time}${timezone}`;
 }
 
 /**
