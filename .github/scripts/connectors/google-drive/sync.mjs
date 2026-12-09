@@ -782,12 +782,7 @@ function embeddedImageMarkup({ relativePath, width, height, variants }, alt) {
     : "";
   const responsive = responsiveImageAttributes(variants);
   return [
-    `<figure class="article-figure">`,
-    `<button class="article-figure-zoom" type="button" data-image-zoom data-image-caption="${caption}" data-image-source="${source}" aria-label="Agrandir l’illustration : ${caption}">`,
-    `<img src="${source}" alt="${caption}"${dimensions}${responsive} loading="lazy" decoding="async">`,
-    `</button>`,
-    `<figcaption>${caption}<a href="${source}" target="_blank" rel="noopener noreferrer">Ouvrir l’original</a></figcaption>`,
-    `</figure>`,
+    `<img src="${source}" alt="${caption}"${dimensions}${responsive} loading="lazy" decoding="async">`
   ].join("");
 }
 
