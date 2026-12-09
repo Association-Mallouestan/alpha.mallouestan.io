@@ -141,7 +141,7 @@ const embeddedImagesMetadataVersion = 13;
 const createProcess = promisify(executeFile);
 const responsiveImageWidths = Object.freeze([768, 1280]);
 const responsiveImageExtensions = new Set(["jpg", "png"]);
-
+const baseUrl = "alpha.mallouestan.io/";
 if (!folderId || !serviceAccountJson) {
   throw new Error("GOOGLE_DRIVE_FOLDER_ID and GOOGLE_SERVICE_ACCOUNT_JSON are required.");
 }
@@ -619,21 +619,25 @@ function embeddedImageExtension(contentType) {
  *
  * @param {Buffer} content Binary image content.
  * @param {string} extension Image file extension.
- * @param {string} documentPath Relative Markdown path of the owning document.
  * @returns {{digest: string, relativePath: string}} Full SHA-256 digest and images/<flattened-document>-<digest>.<extension> path using forward slashes.
  */
-function embeddedImagePath(content, extension, documentPath) {
+function embeddedImagePath(content, extension) {
   const digest = createHash("sha256").update(content).digest("hex");
-  const flattenedDocumentPath = documentPath
-    .replace(/\\/g, "/")
-    .replace(/\.[^.]+$/, "")
-    .split("/")
-    .filter(Boolean)
-    .join("-");
+  
   return {
     digest,
-    relativePath: path.posix.join("images", `${flattenedDocumentPath}-${digest}.${extension}`),
+    relativePath: path.posix.join("images", `${digest}.${extension}`),
   };
+}
+
+/**
+ * Builds a public URL for a cached embedded image.
+ *
+ * @param {string} relativePath
+ * @returns {string}
+ */
+function embeddedImageUrl(relativePath) {
+  return `${baseUrl}/${relativePath.replace(/^\/+/, "")}`;
 }
 
 /**
@@ -855,21 +859,30 @@ async function cacheResponsiveImages(image) {
  *
  * @param {Buffer} content Binary image content.
  * @param {string} extension Image file extension.
- * @param {string} documentPath Relative Markdown path of the owning document.
  * @returns {Promise<CachedImage>} Image digest, relative path, extension, available dimensions and cached WebP variants.
  * @throws {Error} Cache writing, binary header reading or responsive encoding fails.
  */
-async function cacheEmbeddedImage(content, extension, documentPath) {
-  const image = embeddedImagePath(content, extension, documentPath);
+async function cacheEmbeddedImage(content, extension) {
+  const image = embeddedImagePath(content, extension);
   const destination = insideEmbeddedImagesCache(image.relativePath);
+
   try {
     await stat(destination);
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
     await writeTheFile(destination, content);
   }
-  const imageWithDimensions = { ...image, extension, ...imageDimensions(content, extension) };
-  return { ...imageWithDimensions, variants: await cacheResponsiveImages(imageWithDimensions) };
+
+  const imageWithDimensions = {
+    ...image,
+    extension,
+    ...imageDimensions(content, extension),
+  };
+
+  return {
+    ...imageWithDimensions,
+    variants: await cacheResponsiveImages(imageWithDimensions),
+  };
 }
 
 /**
