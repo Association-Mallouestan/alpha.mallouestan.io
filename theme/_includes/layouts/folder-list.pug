@@ -19,12 +19,12 @@ block content
           - const resourceTitle = resource.data.title || resource.fileSlug.replace(/-/g, " ")
           - const published = resource.data.date ? new Date(resource.data.date) : null
           - const coverPicture = resource.data["cover-picture"]
-          - const resourceUrl = helpers.withBase(resource.data["external-url"] || resource.url, main['base-path'])
+          - const resourceUrl = helpers.withBase(resource.data["external-url"] || resource.url, site.basePath)
           - const externalTarget = resource.data["external-url"] ? "_blank" : null
           article.post-card
             if coverPicture
               a.post-card-image(href!=resourceUrl target=externalTarget rel=externalTarget ? "noopener noreferrer" : null tabindex="-1" aria-hidden="true")
-                img(src!=helpers.withBase(coverPicture, main['base-path']) alt="" loading="lazy")
+                img(src!=helpers.withBase(coverPicture, site.basePath) alt="" loading="lazy")
             .post-card-body
               if published
                 time.post-date(datetime=published.toISOString().slice(0, 10))= published.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })
