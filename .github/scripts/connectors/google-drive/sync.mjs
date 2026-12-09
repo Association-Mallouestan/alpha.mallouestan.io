@@ -137,7 +137,7 @@ const cacheMetadataFile = path.join(googleDriveCacheDirectory, "metadata.json");
 const embeddedImagesMetadataFile = path.join(googleDriveCacheDirectory, "embedded-images.json");
 const arrayFieldsFile = path.join(googleDriveCacheDirectory, "array-fields.json");
 const googleFolderMimeType = "application/vnd.google-apps.folder";
-const embeddedImagesMetadataVersion = 13;
+const embeddedImagesMetadataVersion = 14;
 const createProcess = promisify(executeFile);
 const responsiveImageWidths = Object.freeze([768, 1280]);
 const responsiveImageExtensions = new Set(["jpg", "png"]);
@@ -786,7 +786,6 @@ function embeddedImageMarkup({ relativePath, width, height, variants }, alt) {
     `<button class="article-figure-zoom" type="button" data-image-zoom data-image-caption="${caption}" data-image-source="${source}" aria-label="Agrandir l’illustration : ${caption}">`,
     `<img src="${source}" alt="${caption}"${dimensions}${responsive} loading="lazy" decoding="async">`,
     `</button>`,
-    `<figcaption>${caption}<a href="${source}" target="_blank" rel="noopener noreferrer">Ouvrir l’original</a></figcaption>`,
     `</figure>`,
   ].join("");
 }
@@ -1006,8 +1005,7 @@ async function documentInlineImages(file, documentPath) {
     const extension = embeddedImageExtension(imageResponse.headers.get("content-type"));
     const image = await cacheEmbeddedImage(
       Buffer.from(await imageResponse.arrayBuffer()),
-      extension,
-      documentPath,
+      extension
     );
     images.push({
       ...image,
