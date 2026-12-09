@@ -430,15 +430,28 @@ function yamlString(value) {
 function normalizeDate(value) {
   if (typeof value !== "string") return value;
 
-  const match = value.trim().match(
-    /^(\d{4}-\d{2}-\d{2})[ \t]+(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(?:\s*(Z|[+-]\d{2}:?\d{2}))?$/i,
+  const date = value.trim();
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    return `${date}T00:00:00`;
+  }
+
+  const match = date.match(
+    /^(\d{4}-\d{2}-\d{2})[T \t]+(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(?:\s*(Z|[+-]\d{2}:?\d{2}))?$/i,
   );
+
   if (!match) return value;
 
-  const timezone = match[3]?.replace(/^([+-]\d{2})(\d{2})$/, "$1:$2").toUpperCase() || "";
-  return `${match[1]}T${match[2]}${timezone}`;
-}
+  const time = match[2].length === 5
+    ? `${match[2]}:00`
+    : match[2];
 
+  const timezone = (match[3] || "")
+    .replace(/^([+-]\d{2})(\d{2})$/, "$1:$2")
+    .toUpperCase();
+
+  return `${match[1]}T${time}${timezone}`;
+}
 /**
  * Serializes a metadata field as YAML lines.
  *
@@ -786,8 +799,8 @@ function embeddedImageMarkup({ relativePath, width, height, variants }, alt) {
     `<button class="article-figure-zoom" type="button" data-image-zoom data-image-caption="${caption}" data-image-source="${source}" aria-label="Agrandir l’illustration : ${caption}">`,
     `<img src="${source}" alt="${caption}"${dimensions}${responsive} loading="lazy" decoding="async">`,
     `</button>`,
-    `<figcaption>${caption}<a href="${source}" target="_blank" rel="noopener noreferrer">Ouvrir l’original</a></figcaption>`,
     `</figure>`,
+    `<img src="${source}" alt="${caption}"${dimensions}${responsive} loading="lazy" decoding="async">`
   ].join("");
 }
 
@@ -1163,13 +1176,24 @@ function generatedFrontMatter(document, metadata, folderTags) {
   const coverPicture = coverPictureSource(metadata["cover-picture"] || metadata["cover-image"]);
   const tags = [...new Set([...(Array.isArray(metadata.tags) ? metadata.tags : []), ...folderTags])];
   const date = normalizeDate(
-    metadata.date || document.modifiedTime?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+    metadata.date ||
+    document.modifiedTime ||
+    new Date().toISOString(),
   );
   
-  const startDate = normalizeDate(metadata.startDate || new Date().toISOString().slice(0, 10));
-  if (startDate) metadata.startDate = startDate;
-  const endDate = normalizeDate(metadata.endDate || new Date().toISOString().slice(0, 10));
-  if (endDate) metadata.endDate = endDate;
+  const startDate = metadata.startdate || metadata.startDate;
+  const endDate = metadata.enddate || metadata.endDate;
+
+  delete metadata.startDate;
+  delete metadata.endDate;
+
+  if (startDate) {
+    metadata.startdate = normalizeDate(startDate);
+  }
+
+  if (endDate) {
+    metadata.enddate = normalizeDate(endDate);
+  }
 
   const sourceUrl = document.webViewLink || `https://docs.google.com/document/d/${document.id}/edit`;
   const frontMatterLines = [
