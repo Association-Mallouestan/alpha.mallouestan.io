@@ -1,5 +1,5 @@
 base-path: "/alpha.mallouestan.io/"
-site-url: "association-mallouestan.github.io"
+site-url: "http://association-mallouestan.github.io/"
 
 front-caching: 
   # Cache prefix for all cached URLs. 
