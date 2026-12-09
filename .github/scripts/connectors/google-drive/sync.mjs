@@ -1334,6 +1334,8 @@ async function syncWorkspaceDocument(file, relativeDirectory, safeName, usedPath
     moveComponentAfterFirstHeading(mappedMarkdown, "three-shader-card"),
     flattenFolderTags(sourceRelativePath),
   );
+  console.log(content);
+  
   if (content === null) return console.log(`Ignored ${relativePath}: no leading metadata table.`);
   const changed = await writeTheFile(insideContent(relativePath), content);
   console.log(`${changed ? "Updated" : "Unchanged"} ${relativePath}`);
