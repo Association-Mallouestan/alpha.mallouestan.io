@@ -141,7 +141,7 @@ const embeddedImagesMetadataVersion = 13;
 const createProcess = promisify(executeFile);
 const responsiveImageWidths = Object.freeze([768, 1280]);
 const responsiveImageExtensions = new Set(["jpg", "png"]);
-const baseUrl = "alpha.mallouestan.io";
+const baseUrl = "/alpha.mallouestan.io";
 if (!folderId || !serviceAccountJson) {
   throw new Error("GOOGLE_DRIVE_FOLDER_ID and GOOGLE_SERVICE_ACCOUNT_JSON are required.");
 }
@@ -759,7 +759,6 @@ function responsiveImageAttributes(variants = []) {
   if (!variants.length) return "";
   const sources = variants
     .toSorted((left, right) => left.width - right.width)
-    .map(({ relativePath, width }) => `${baseUrl}/assets/${relativePath} ${width}w`)
     .join(", ");
   return ` srcset="${sources}" sizes="(max-width: 768px) 100vw, 1280px"`;
 }
