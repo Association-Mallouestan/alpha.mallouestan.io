@@ -1,8 +1,4 @@
-/**
- * Domain: connector core.
- * Registry of connector modules; add or remove entries here to change both
- * workflow settings export and synchronization orchestration.
- */
+/** Déclare les connecteurs disponibles et leurs options de lancement. */
 import { googleDriveModules } from "../google-drive/modules.mjs";
 /**
  * Read-only contract for a Google Workspace content submodule.
@@ -32,54 +28,23 @@ export const connectorModules = Object.freeze({
   }),
 });
 
-/**
- * Lists the registered content connectors.
- *
- * @returns {string[]} A new array of registry keys in insertion order; includes disabled connectors.
- */
+/** Liste les connecteurs déclarés, y compris ceux désactivés dans la configuration. */
 export function connectorNames() {
   return Object.keys(connectorModules);
 }
 
-/**
- * Resolves a connector definition; throws for an unknown name.
- *
- * @param {string} name Connector identifier.
- * @returns {Readonly<ConnectorModule>} The shared frozen registry entry; no copy is created.
- * @throws {Error} Unknown connector registry key.
- */
+/** Retrouve un connecteur déclaré ; une faute dans son nom provoque une erreur. */
 export function connectorModule(name) {
   const module = connectorModules[name];
   if (!module) throw new Error(`Unknown connector module: ${name}.`);
   return module;
 }
 
-/**
- * Resolves the command-line arguments for a connector.
- *
- * @param {string} name Connector identifier.
- * @returns {string[]} A new argument array with each literal $connector replaced by name.
- * @throws {Error} Unknown connector registry key.
- *
- * @example
- * connectorArguments("google-drive");
- * // => []
- */
+/** Prépare les arguments de lancement et remplace le marqueur $connector par son nom. */
 export function connectorArguments(name) {
   return connectorModule(name).arguments.map((argument) => argument === "$connector" ? name : argument);
 }
-/**
- * Resolves a connector submodule; throws if it is unknown.
- *
- * @param {string} connectorName Parent connector identifier.
- * @param {string} moduleName Submodule identifier.
- * @returns {Readonly<WorkspaceModule>} The shared frozen submodule definition belonging to the parent connector.
- * @throws {Error} Unknown parent connector or missing submodule.
- *
- * @example
- * connectorSubmodule("google-drive", "google-docs").mimeType;
- * // => "application/vnd.google-apps.document"
- */
+/** Retrouve un sous-module du connecteur, par exemple Google Docs. */
 export function connectorSubmodule(connectorName, moduleName) {
   const module = connectorModule(connectorName).modules?.[moduleName];
   if (!module) throw new Error(`Unknown ${connectorName} module: ${moduleName}.`);

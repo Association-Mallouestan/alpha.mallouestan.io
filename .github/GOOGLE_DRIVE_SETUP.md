@@ -68,6 +68,9 @@ Les secrets `GOOGLE_SERVICE_ACCOUNT_JSON` et
 La liste complète des secrets est documentée dans
 [`CONNECTORS.md`](CONNECTORS.md).
 
+Le [journal des modifications](CHANGELOG_GOOGLE_DRIVE.md) détaille les
+corrections de dates, d'images et de rendu des rencontres, avec des schémas Mermaid.
+
 ## Périmètre de l'import
 
 - Les Google Docs du dossier choisi et de ses sous-dossiers sont exportés en
@@ -91,6 +94,19 @@ La liste complète des secrets est documentée dans
 
   `cover-picture` est la clé canonique. `cover-image` est accepté à l'import
   pour compatibilité et est réécrit sous `cover-picture`.
+  Une image insérée dans le tableau de métadonnées est publiée sous forme
+  d'URL locale dans le front matter, sans HTML ni duplication dans le corps.
+  Les couvertures utilisent `/assets/images/...` sans le préfixe du site :
+  le thème l'ajoute lors du rendu. Un lien Markdown `[Photo](URL)` vers une
+  image est également accepté comme valeur de couverture.
+  Les valeurs de `date`, `startDate` et `endDate` sont conservées telles
+  qu'elles sont saisies : le connecteur ne les parse pas, ne les valide pas
+  et ne les convertit pas en ISO. Il n'ajoute ni heure ni fuseau.
+  Dans les tableaux, les noms `startdate` / `start-date` et `enddate` /
+  `end-date` sont réécrits en `startDate` / `endDate`, sans modifier les valeurs.
+  Le front matter YAML existant conserve ses champs et valeurs de dates.
+  Sans champ `date`, le front matter généré utilise la date de modification
+  Drive, ou la date courante en dernier recours.
   Sa valeur peut être un chemin d'image publié (`/assets/images/...`), une URL
   d'image HTTPS ou un lien de partage Google Drive vers un fichier image
   (`https://drive.google.com/file/d/<id>/view`). Ce dernier est converti en
@@ -144,20 +160,16 @@ La liste complète des secrets est documentée dans
 - Chaque publication repart d'un dossier `content/` temporaire et vide : un
   élément supprimé de Drive disparaît donc de la publication suivante, sans
   modifier l'historique Git.
-- Les images intégrées dans un Google Doc sont téléchargées sous un nom qui
-  associe le chemin aplati de son document et son SHA-256 complet (64
-  caractères) : une image de `articles/kubernetes/etcd.md` devient par exemple
-  `images/articles-kubernetes-etcd-<sha256-complet>.png`. Les références
-  Markdown de Google Docs, y compris `![][image1]`, sont réécrites vers
-  `/assets/images/articles-kubernetes-etcd-<sha256-complet>.png`. Le build
+- Les images intégrées dans un Google Doc sont téléchargées sous un nom basé
+  sur leur SHA-256 complet (64 caractères), par exemple
+  `images/<sha256-complet>.png`. Les références Markdown de Google Docs,
+  y compris `![][image1]`, deviennent des insertions Markdown ordinaires :
+  `![Description](/alpha.mallouestan.io/assets/images/<sha256-complet>.png)`.
+  Le connecteur ne génère aucune balise HTML pour ces insertions. Le build
   vérifie ensuite que chaque image référencée existe dans le site final. La
   Google Docs API doit être activée dans le projet Google Cloud, en plus de la
-  Google Drive API. Le connecteur extrait également les dimensions PNG, GIF et
-  JPEG et les ajoute aux balises `img` publiées afin de réserver l'espace de
-  l'illustration avant son chargement.
-  Les PNG et JPEG dont la largeur dépasse 768 px reçoivent aussi des variantes
-  WebP à 768 px puis 1280 px, servies par l'attribut `srcset` de l'image tout
-  en conservant le fichier d'origine comme repli.
+  Google Drive API. Les dimensions et variantes WebP sont conservées dans le
+  cache ; les insertions Markdown utilisent le fichier d'origine.
   Les images positionnées, fixes, avec habillage de texte ou situées dans un
   en-tête/pied de page, que l'export Markdown de Google peut omettre, sont
   ajoutées à la fin de l'article afin de ne pas être perdues.

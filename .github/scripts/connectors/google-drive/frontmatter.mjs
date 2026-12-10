@@ -1,36 +1,10 @@
 /**
- * Domain: Google Drive.
- * Converts leading Docs tables and Markdown metadata into site front matter.
- *
- * Pure text helpers with no filesystem, network or environment access.
- * Most helpers return new strings or arrays. removeClosingWrapper deliberately
- * mutates its bodyLines argument; caller-provided field iterables are not mutated.
- * Parsing supports the project’s Markdown/YAML conventions rather than complete
- * specifications. Table rows must split into exactly two pipe-delimited cells:
- * escaped pipe characters still participate in splitting before cell decoding.
- * Metadata keys are normalized; titre becomes title, folders and []-suffixed
- * keys become lists, and tags are split on commas, semicolons or line breaks.
- * Duplicate normalized keys keep their final value. Arbitrary table field names
- * are retained except blank keys and the placeholder keys key and field.
- *
- * @typedef {Object} LeadingTableResult
- * @property {Object<string, (string|string[])>} metadata Parsed normalized fields.
- * @property {string} markdown Body after removal of the metadata table and wrapper.
- *
- * @typedef {Object} ArrayCoercionResult
- * @property {string} markdown Source with selected front-matter scalars converted.
- * @property {string[]} convertedFields Normalized names changed during this call.
+ * Transforme le tableau Google Docs en métadonnées et conserve le corps Markdown.
+ * Les fonctions de ce fichier ne font ni accès réseau ni lecture de fichiers.
+ * Les listes utilisent les virgules, points-virgules et retours à la ligne.
+ * Les noms de champs sont normalisés ; leurs valeurs restent du texte ici.
  */
-/**
- * Normalizes a metadata key to a lowercase ASCII identifier.
- *
- * @param {string} value Source value.
- * @returns {string} Trimmed lowercase key with accents removed, spaces and underscores replaced by hyphens, and other punctuation stripped.
- *
- * @example
- * normalizeKey("  Image de couverture  ");
- * // => "image-de-couverture"
- */
+/** Uniformise les noms de champs : minuscules, sans accents, mots séparés par des tirets. */
 function normalizeKey(value) {
   return value
     .trim()
@@ -41,12 +15,7 @@ function normalizeKey(value) {
     .replace(/[^a-z0-9-]/g, "");
 }
 
-/**
- * Unescapes a Markdown table cell and converts HTML line breaks.
- *
- * @param {string} value Source value.
- * @returns {string} Trimmed cell text with escaped pipes decoded and HTML br elements replaced by LF.
- */
+/** Lit une cellule : retire les espaces extérieurs et convertit les retours à la ligne HTML. */
 function cellValue(value) {
   return value
     .trim()
@@ -54,12 +23,7 @@ function cellValue(value) {
     .replace(/<br\s*\/?>/gi, "\n");
 }
 
-/**
- * Reads a two-column Markdown row, or returns null for other lines.
- *
- * @param {string} line Source line.
- * @returns {?string[]} Exactly two decoded cells, or null when the row has no pipe or a different number of cells.
- */
+/** Lit les deux cellules d'une ligne de tableau. Renvoie null si le format ne correspond pas. */
 function tableCells(line) {
   const trimmed = line.trim();
   if (!trimmed.includes("|")) return null;
@@ -71,22 +35,12 @@ function tableCells(line) {
   return cells.length === 2 ? cells : null;
 }
 
-/**
- * Checks whether every cell is a Markdown table separator.
- *
- * @param {string[]} cells Parsed table cells.
- * @returns {boolean} True when every cell matches an optional-colon, three-or-more-hyphen separator.
- */
+/** Reconnaît la ligne de séparation Markdown, par exemple | --- | --- |. */
 function isSeparatorRow(cells) {
   return cells.every((cell) => /^:?-{3,}:?$/.test(cell));
 }
 
-/**
- * Splits a metadata list on commas, semicolons and line breaks.
- *
- * @param {string} value Source value.
- * @returns {string[]} Trimmed, nonempty values in original order; duplicates are preserved.
- */
+/** Sépare les éléments d'une liste écrite avec des virgules, points-virgules ou retours à la ligne. */
 function tagsFrom(value) {
   return value
     .split(/[\n,;]/)
@@ -94,14 +48,8 @@ function tagsFrom(value) {
     .filter(Boolean);
 }
 
-/**
- * Removes YAML string quotes and decodes escaped quoted values.
- *
- * @param {string} value Source value.
- * @returns {string} Decoded double-quoted JSON string, unescaped single-quoted string, or trimmed source text.
- * @throws {Error} Double-quoted scalar is not a valid JSON string.
- */
-function yamlScalarValue(value) {
+/** Retire les guillemets d'une valeur YAML ; les chaînes doubles utilisent les échappements JSON. */
+export function yamlScalarValue(value) {
   const trimmed = value.trim();
   if (trimmed.startsWith('"') && trimmed.endsWith('"')) return JSON.parse(trimmed);
   if (trimmed.startsWith("'") && trimmed.endsWith("'")) {
@@ -110,25 +58,7 @@ function yamlScalarValue(value) {
   return trimmed;
 }
 
-/**
- * Converts configured scalar front-matter fields into YAML lists.
- *
- * Only processes a document beginning with a YAML front-matter delimiter. Does not mutate
- * fields. Already inline-array or block-list fields are preserved; quoted scalar decoding
- * follows yamlScalarValue.
- *
- * @param {string} markdown Source Markdown.
- * @param {Iterable<string>} fields Fields that must be serialized as lists.
- * @returns {ArrayCoercionResult} Updated Markdown and normalized names of converted fields; unchanged Markdown and no fields when front matter is absent.
- * @throws {Error} A quoted scalar requiring conversion cannot be decoded.
- *
- * @example
- * coerceFrontMatterArrays(
- *   "---\ntags: web, notes\n---\nBody", new Set(["tags"]),
- * );
- * // => { markdown: '---\ntags:\n  - "web"\n  - "notes"\n---\nBody',
- * //      convertedFields: ["tags"] }
- */
+/** Convertit seulement les champs configurés en listes YAML. Le corps du document reste intact. */
 export function coerceFrontMatterArrays(markdown, fields) {
   const arrayFields = new Set([...fields].map(normalizeKey));
   const lines = markdown.split(/\r?\n/);
@@ -166,13 +96,7 @@ export function coerceFrontMatterArrays(markdown, fields) {
   };
 }
 
-/**
- * Finds the leading metadata table, or returns -1 if absent.
- *
- * @param {string[]} lines Source lines.
- * @param {RegExp} hasLetters Pattern identifying textual content.
- * @returns {number} First meaningful line index when that line is a two-column table row; otherwise -1.
- */
+/** Cherche un tableau au début du document, avant tout autre texte. */
 function leadingTableStart(lines, hasLetters) {
   for (let index = 0; index < lines.length; index += 1) {
     const trimmed = lines[index].trim();
@@ -182,15 +106,7 @@ function leadingTableStart(lines, hasLetters) {
   return -1;
 }
 
-/**
- * Finds an optional wrapper marker preceding a metadata table.
- *
- * @param {string[]} lines Source lines.
- * @param {number} start Index of the first table row.
- * @param {RegExp} hasLetters Pattern identifying textual content.
- * @param {RegExp} wrapperPattern Pattern identifying wrapper markers.
- * @returns {(string|undefined)} First matching nontextual wrapper before the table, or undefined when no wrapper is found.
- */
+/** Repère le séparateur éventuel qui entoure le tableau de métadonnées. */
 function wrapperMarkerBefore(lines, start, hasLetters, wrapperPattern) {
   return lines
     .slice(0, start)
@@ -198,13 +114,7 @@ function wrapperMarkerBefore(lines, start, hasLetters, wrapperPattern) {
     .find((line) => !hasLetters.test(line) && wrapperPattern.test(line));
 }
 
-/**
- * Collects consecutive table rows and their exclusive end index.
- *
- * @param {string[]} lines Source lines.
- * @param {number} start Index of the first table row.
- * @returns {{end: number, rows: string[][]}} Exclusive end index and decoded rows beginning at start and stopping at the first nonrow.
- */
+/** Récupère les lignes consécutives du tableau et l'indice de la première ligne suivante. */
 function leadingTableRows(lines, start) {
   const tableTail = lines.slice(start);
   const nextNonRow = tableTail.findIndex((line) => !tableCells(line));
@@ -212,64 +122,38 @@ function leadingTableRows(lines, start) {
   return { end, rows: lines.slice(start, end).map(tableCells) };
 }
 
-/**
- * Converts metadata rows into normalized fields and lists.
- *
- * @param {string[][]} rows Two-column metadata rows.
- * @param {Set<string>} knownArrayFields Metadata fields interpreted as lists.
- * @returns {Object<string, (string|string[])>} Normalized field names mapped to strings or lists; repeated keys keep the last value.
- */
+/** Transforme les lignes du tableau en champs ; la dernière valeur d'une même clé l'emporte. */
 function tableMetadata(rows, knownArrayFields) {
-  return Object.fromEntries(
-    rows
-      .filter((row) => !isSeparatorRow(row))
-      .map(([key, value]) => {
-        const plainKey = key.trim().replace(/^\*\*(.*)\*\*$/, "$1");
-        const normalizedKey = normalizeKey(plainKey.replace(/\[\]$/, ""));
-        const isArray = /\[\]$/.test(plainKey)
-          || normalizedKey === "folders"
-          || knownArrayFields.has(normalizedKey);
-        return [normalizedKey === "titre" ? "title" : normalizedKey, isArray ? tagsFrom(value) : value];
-      })
-      .filter(([key]) => key && key !== "key" && key !== "field"),
-  );
+  const metadata = {};
+  for (const row of rows) {
+    if (isSeparatorRow(row)) continue;
+
+    const [key, value] = row;
+    const plainKey = key.trim().replace(/^\*\*(.*)\*\*$/, "$1");
+    const normalizedKey = normalizeKey(plainKey.replace(/\[\]$/, ""));
+    const isArray = /\[\]$/.test(plainKey)
+      || normalizedKey === "folders"
+      || knownArrayFields.has(normalizedKey);
+
+    let fieldKey = normalizedKey;
+    if (fieldKey === "titre") fieldKey = "title";
+    fieldKey = fieldKey.replace(/^(start|end)-?date$/, "$1Date");
+    fieldKey = fieldKey.replace(/^(start|end)-?time$/, "$1Time");
+    if (!fieldKey || fieldKey === "key" || fieldKey === "field") continue;
+
+    metadata[fieldKey] = isArray ? tagsFrom(value) : value;
+  }
+  return metadata;
 }
 
-/**
- * Removes a matching closing wrapper by mutating the body lines.
- *
- * @param {string[]} bodyLines Mutable document body lines.
- * @param {(string|undefined)} wrapperMarker Opening wrapper to match at the end of the body.
- * @returns {string[]} The same bodyLines array after any matching closing wrapper and following blank lines are removed.
- */
+/** Retire le séparateur de fin du tableau en modifiant le tableau de lignes reçu. */
 function removeClosingWrapper(bodyLines, wrapperMarker) {
   const lastContentLine = bodyLines.findLastIndex((line) => line.trim() !== "");
   if (wrapperMarker && bodyLines[lastContentLine]?.trim() === wrapperMarker) bodyLines.splice(lastContentLine);
   return bodyLines;
 }
 
-/**
- * Reads a leading two-column Markdown table as document front matter.
- *
- * Google Docs exports its tables before the document body. A table such as
- * `| title | My article |` and `| tags | web, shaders |` is consequently a
- * convenient editable front-matter format for Drive authors.
- *
- * Requires at least two rows and a Markdown separator. Recognizes title aliases and list-valued
- * fields. Does not mutate the provided arrayFields iterable; callers manage learned field names
- * separately.
- *
- * @param {string} markdown Source Markdown.
- * @param {Iterable<string>} [arrayFields=new Set()] Known metadata fields containing lists.
- * @returns {?LeadingTableResult} Extracted metadata and body without the table and optional wrapper, or null for a missing or invalid table.
- *
- * @example
- * const result = extractLeadingTableFrontMatter(
- *   "| titre | Journal |\n| --- | --- |\n| tags | web, notes |\n\n# Bonjour",
- * );
- * // result.metadata => { title: "Journal", tags: ["web", "notes"] }
- * // result.markdown => "# Bonjour"
- */
+/** Extrait le tableau d'en-tête et renvoie ses métadonnées avec le reste du Markdown. */
 export function extractLeadingTableFrontMatter(markdown, arrayFields = new Set()) {
   const knownArrayFields = new Set([...arrayFields].map(normalizeKey));
   const lines = markdown.replace(/^\uFEFF/, "").split(/\r?\n/);
@@ -296,16 +180,7 @@ export function extractLeadingTableFrontMatter(markdown, arrayFields = new Set()
   };
 }
 
-/**
- * Finds the inclusive line range of a named fenced component.
- *
- * Recognizes fenced blocks opened by the exact trimmed line ```component and closed by ```.
- * Reads a name field inside the block; does not parse component YAML.
- *
- * @param {string[]} lines Source lines.
- * @param {string} componentName Component name to locate.
- * @returns {?number[]} Inclusive opening and closing fence indices for the first matching component, or null.
- */
+/** Trouve le bloc de code du composant demandé, avec ses lignes d'ouverture et de fermeture. */
 function componentRange(lines, componentName) {
   for (let index = 0; index < lines.length; index += 1) {
     if (lines[index].trim() !== "```component") continue;
@@ -320,12 +195,7 @@ function componentRange(lines, componentName) {
   return null;
 }
 
-/**
- * Finds the first level-one heading outside code fences, or returns -1.
- *
- * @param {string[]} lines Source lines.
- * @returns {number} Zero-based index of the first ATX level-one heading outside backtick or tilde fences, or -1.
- */
+/** Cherche le premier titre situé hors d'un bloc de code. */
 function firstHeadingOutsideFence(lines) {
   let fenceCharacter = "";
   let fenceLength = 0;
@@ -353,19 +223,7 @@ function firstHeadingOutsideFence(lines) {
   return -1;
 }
 
-/**
- * Moves a named component after the first level-one heading when both exist.
- *
- * @param {string} markdown Source Markdown.
- * @param {string} componentName Component name to locate.
- * @returns {string} Reordered Markdown; original input when the component or heading is absent.
- *
- * @example
- * moveComponentAfterFirstHeading(
- *   "```component\nname: gallery\n```\n# Title\nText", "gallery",
- * );
- * // => "# Title\n\n```component\nname: gallery\n```\n\nText"
- */
+/** Déplace le composant après le premier titre, sans changer le contenu de son bloc. */
 export function moveComponentAfterFirstHeading(markdown, componentName) {
   const lines = markdown.split(/\r?\n/);
   const range = componentRange(lines, componentName);
@@ -381,4 +239,3 @@ export function moveComponentAfterFirstHeading(markdown, componentName) {
   const after = body.slice(headingIndex + 1).join("\n").trimStart();
   return `${before}\n\n${component.join("\n").trim()}\n\n${after}`.trimEnd();
 }
-

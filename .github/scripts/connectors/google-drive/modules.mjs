@@ -1,7 +1,4 @@
-/**
- * Domain: Google Drive.
- * Declares optional Google Workspace content modules and their MIME contracts.
- */
+/** Déclare les connecteurs disponibles et leurs options de lancement. */
 export const googleDriveModules = Object.freeze({
   "google-docs": Object.freeze({
     configKey: "documents",
