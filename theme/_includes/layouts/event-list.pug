@@ -1,14 +1,11 @@
 extends ../base.pug
 
 block content
+  include ../event-dates.pug
   -
     const eventCategoryPage = Boolean(tagPage)
-    const pastEventsPage = page.url.startsWith("/events/past")
+    const pastEventsPage = page.url.startsWith("/evenements/passes") || page.url.startsWith("/events/past")
     const today = new Date().toISOString().slice(0, 10)
-    const dateOnly = (value) => value instanceof Date
-      ? value.toISOString().slice(0, 10)
-      : String(value || "").slice(0, 10)
-    
     let events = [];
     if (eventCategoryPage) {
       console.log("  Event category page")
@@ -20,7 +17,7 @@ block content
     } else if (pastEventsPage) {
       console.log("  Past events page")
       events = (pagination.items || [])
-        .filter((event) => dateOnly(event.data.startDate) < today)
+        .filter((event) => dateOnly(event.data.startDate) && dateOnly(event.data.startDate) < today)
         .sort((left, right) =>
           dateOnly(right.data.startDate).localeCompare(dateOnly(left.data.startDate))
         )
@@ -32,13 +29,8 @@ block content
         )
     }
     
-    const formatDate = (value) => value instanceof Date
-      ? value
-      : value
-        ? new Date(value + "T00:00:00")
-        : null
     const monthGroups = events.reduce((groups, event) => {
-      const start = formatDate(event.data.startDate)
+      const start = parseEventDate(event.data.startDate, event.data.startTime)
       const key = start ? `${start.getFullYear()}-${start.getMonth()}` : "undated"
       const month = start
         ? start.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
@@ -56,7 +48,7 @@ block content
       p.eyebrow Rencontres
       h1= eventCategoryPage ? "Formations et stages à venir." : pastEventsPage ? "Rencontres passées." : "Les prochaines rencontres."
       p.page-description= eventCategoryPage ? "Les prochaines formations et les prochains stages proposés au Mallouestan." : pastEventsPage ? "Un retour sur les rencontres, ateliers et moments partagés au Mallouestan." : "Ateliers, chantiers, formations et moments pour se retrouver au Mallouestan."
-      a.text-link(href!=helpers.withBase(eventCategoryPage ? "/events/" : pastEventsPage ? "/events/" : "/events/past/", site.basePath))= eventCategoryPage ? "Toutes les rencontres" : pastEventsPage ? "Rencontres à venir" : "Rencontres passées"
+      a.text-link(href!=helpers.withBase(eventCategoryPage ? "/events/" : pastEventsPage ? "/events/" : "/evenements/passes/", site.basePath))= eventCategoryPage ? "Toutes les rencontres" : pastEventsPage ? "Rencontres à venir" : "Rencontres passées"
 
     if events.length
       each group in monthGroups
@@ -65,9 +57,7 @@ block content
           .post-grid
             each event in group.events
               - const eventTitle = event.data.title || event.fileSlug.replace(/-/g, " ")
-              - const start = formatDate(event.data.startDate)
-              - const eventTime = event.data.startTime ? ` à ${event.data.startTime}` : ""
-              - const eventDateTime = event.data.startTime ? `${event.data.startDate}T${event.data.startTime}` : event.data.startDate
+              - const start = parseEventDate(event.data.startDate, event.data.startTime)
               - const coverPicture = event.data["cover-picture"]
               - const eventUrl = event.data["external-url"] || event.url
               - const externalTarget = event.data["external-url"] ? "_blank" : null
@@ -77,7 +67,7 @@ block content
                     img(src!=helpers.withBase(coverPicture, site.basePath) alt="" loading="lazy")
                 .post-card-body
                   if start
-                    time.post-date(datetime=eventDateTime)= `${start.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })}${eventTime}`
+                    time.post-date(datetime=eventDateTime(event.data.startDate, event.data.startTime))= formatEventDate(event.data.startDate, event.data.startTime)
                   h3
                     a(href!=helpers.withBase(eventUrl, site.basePath) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= eventTitle
                   p.post-author Une rencontre du Mallouestan

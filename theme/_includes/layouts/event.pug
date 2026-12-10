@@ -1,20 +1,18 @@
 extends ../base.pug
 
 block content
+  include ../event-dates.pug
   - const eventTitle = title || page.fileSlug.replace(/-/g, " ")
-  - const formatDate = (value) => new Date(value).toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })
-  - const formatEventDate = (value, time) => `${formatDate(value)}${time ? ` à ${time}` : ""}`
-  - const eventDateTime = (value, time) => time ? `${value}T${time}` : value
   article.article-page
     header.article-header.shell--narrow
       a.back-link(href!=helpers.withBase("/events/", site.basePath)) ← Toutes les rencontres
       p.eyebrow Rencontres
       h2= eventTitle
       p.event-dates
-        time(datetime=eventDateTime(startDate, startTime))= startDate
+        time(datetime=eventDateTime(startDate, startTime))= formatEventDate(startDate, startTime)
         if endDate && endDate !== startDate
           span.date-separator —
-          time(datetime=eventDateTime(endDate, endTime))= endDate
+          time(datetime=eventDateTime(endDate, endTime))= formatEventDate(endDate, endTime)
         else if endTime
           span.date-separator —
           time(datetime=eventDateTime(startDate, endTime))= `jusqu’à ${endTime}`

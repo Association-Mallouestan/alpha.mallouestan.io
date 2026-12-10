@@ -1,4 +1,10 @@
-- const events = (collections.eventsUpcoming || []).slice(0, Number(count || 3))
+include ../../event-dates.pug
+-
+  const today = new Date().toISOString().slice(0, 10)
+  const events = (collections.events || [])
+    .filter((event) => dateOnly(event.data.startDate) >= today)
+    .sort((left, right) => parseEventDate(left.data.startDate, left.data.startTime) - parseEventDate(right.data.startDate, right.data.startTime))
+    .slice(0, Number(count || 3))
 section.upcoming-events.shell(aria-labelledby="upcoming-events-title")
   .section-heading
     div
@@ -36,8 +42,7 @@ section.upcoming-events.shell(aria-labelledby="upcoming-events-title")
       )
         each event in events
           - const eventTitle = event.data.title || event.fileSlug.replace(/-/g, " ")
-          - const start = event.data.startDate ? new Date(event.data.startDate + "T00:00:00") : null
-          - const eventDateTime = event.data.startTime ? `${event.data.startDate}T${event.data.startTime}` : event.data.startDate
+          - const start = parseEventDate(event.data.startDate, event.data.startTime)
           - const eventUrl = event.data["external-url"] || event.url
           - const externalTarget = event.data["external-url"] ? "_blank" : null
           article.post-card
@@ -46,7 +51,7 @@ section.upcoming-events.shell(aria-labelledby="upcoming-events-title")
                 img(src!=helpers.withBase(event.data["cover-picture"], site.basePath) alt="" loading="lazy")
             .post-card-body
               if start
-                time.post-date(datetime=eventDateTime)= `${start.toLocaleDateString("fr-FR", { year: "numeric", month: "long", day: "numeric" })}${event.data.startTime ? ` à ${event.data.startTime}` : ""}`
+                time.post-date(datetime=eventDateTime(event.data.startDate, event.data.startTime))= formatEventDate(event.data.startDate, event.data.startTime)
               h3
                 a(href!=helpers.withBase(eventUrl, site.basePath) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null)= eventTitle
               p.post-author Une rencontre du Mallouestan

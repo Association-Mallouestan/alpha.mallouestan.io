@@ -1,0 +1,34 @@
+-
+  function eventDateTime(value, time) {
+    if (!value) return null;
+    if (value instanceof Date && Number.isNaN(value.getTime())) return null;
+    const source = value instanceof Date ? value.toISOString() : String(value).trim();
+    const normalized = source.replace(/^(\d{4}-\d{2}-\d{2})\s+/, '$1T');
+    if (time) return normalized.slice(0, 10) + 'T' + String(time).trim();
+    return /^\d{4}-\d{2}-\d{2}$/.test(normalized) ? normalized + 'T00:00:00' : normalized;
+  }
+
+  function parseEventDate(value, time) {
+    if (!value || (value instanceof Date && Number.isNaN(value.getTime()))) return null;
+    const date = new Date(eventDateTime(value, time));
+    return Number.isNaN(date.getTime()) ? null : date;
+  }
+
+  function dateOnly(value) {
+    return parseEventDate(value) ? eventDateTime(value).slice(0, 10) : '';
+  }
+
+  function eventTime(value, time) {
+    if (time) return String(time).trim();
+    if (!parseEventDate(value)) return '';
+    const source = value instanceof Date ? value.toISOString() : String(value);
+    const match = source.match(/[T\s](\d{2}:\d{2})/);
+    return match ? match[1] : '';
+  }
+
+  function formatEventDate(value, time) {
+    const date = parseEventDate(value, time);
+    if (!date) return 'Date à confirmer';
+    const hour = eventTime(value, time);
+    return date.toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' }) + (hour ? ' à ' + hour : '');
+  }
