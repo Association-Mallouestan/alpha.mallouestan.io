@@ -52,7 +52,10 @@ import {
   coerceFrontMatterArrays,
   extractLeadingTableFrontMatter,
   moveComponentAfterFirstHeading,
+  normalizeDate,
+  normalizeFrontMatterDates,
 } from "./frontmatter.mjs";
+import { rewriteEmbeddedImageLinks } from "./image-links.mjs";
 import { parseCodeMappings, replaceCodeFenceLanguages } from "./code-fence-mapping.mjs";
 import { configList, configValue, connectorConfig, yamlBlock } from "../core/config.mjs";
 import { connectorSubmodule } from "../core/modules.mjs";
@@ -418,41 +421,6 @@ function yamlString(value) {
 }
 
 /**
- * Normalizes a date-time string while preserving other values.
- *
- * @param {*} value Date value to normalize when it is a string.
- * @returns {*} ISO-style date-time string for recognized inputs; the original value otherwise, including nonstring values.
- *
- * @example
- * normalizeDate("2026-12-08 19:30 +0100");
- * // => "2026-12-08T19:30+01:00"
- */
-function normalizeDate(value) {
-  if (typeof value !== "string") return value;
-
-  const date = value.trim();
-
-  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    return `${date}T00:00:00`;
-  }
-
-  const match = date.match(
-    /^(\d{4}-\d{2}-\d{2})[T \t]+(\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(?:\s*(Z|[+-]\d{2}:?\d{2}))?$/i,
-  );
-
-  if (!match) return value;
-
-  const time = match[2].length === 5
-    ? `${match[2]}:00`
-    : match[2];
-
-  const timezone = (match[3] || "")
-    .replace(/^([+-]\d{2})(\d{2})$/, "$1:$2")
-    .toUpperCase();
-
-  return `${match[1]}T${time}${timezone}`;
-}
-/**
  * Serializes a metadata field as YAML lines.
  *
  * @param {string} key Configuration or metadata key.
@@ -749,62 +717,6 @@ function jpegExifOrientation(content) {
 }
 
 /**
- * Escapes a value for use in a double-quoted HTML attribute.
- *
- * @param {*} value Value to escape.
- * @returns {string} String with ampersands, quotes and angle brackets HTML-escaped; empty for a falsy input.
- */
-function htmlAttribute(value) {
-  return String(value || "")
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-/**
- * Builds srcset and sizes attributes from image variants.
- *
- * @param {ImageVariant[]} [variants=[]] Resized images with relativePath and width properties.
- * @returns {string} HTML attribute fragment beginning with a space, or an empty string when there are no variants.
- */
-function responsiveImageAttributes(variants = []) {
-  if (!variants.length) return "";
-  const sources = variants
-    .toSorted((left, right) => left.width - right.width)
-    .join(", ");
-  return ` srcset="${sources}" sizes="(max-width: 768px) 100vw, 1280px"`;
-}
-
-/**
- * Builds a figure with a zoom button, caption and responsive image.
- *
- * @param {Object} image Image metadata.
- * @param {string} image.relativePath Path relative to the relevant content or cache root.
- * @param {number} [image.width] Original rendered width in pixels.
- * @param {number} [image.height] Original rendered height in pixels.
- * @param {Object[]} [image.variants] Resized images with relativePath and width properties.
- * @param {string} alt Image alternative text and caption.
- * @returns {string} HTML figure referencing /assets/<relativePath>, with optional dimensions, responsive sources and escaped caption.
- */
-function embeddedImageMarkup({ relativePath, width, height, variants }, alt) {
-  const caption = htmlAttribute(alt || "Illustration");
-  const source = `${baseUrl}/assets/${relativePath}`;
-  const dimensions = Number.isInteger(width) && width > 0 && Number.isInteger(height) && height > 0
-    ? ` width="${width}" height="${height}"`
-    : "";
-  const responsive = responsiveImageAttributes(variants);
-  return [
-    `<figure class="article-figure">`,
-    `<button class="article-figure-zoom" type="button" data-image-zoom data-image-caption="${caption}" data-image-source="${source}" aria-label="Agrandir l’illustration : ${caption}">`,
-    `<img src="${source}" alt="${caption}"${dimensions}${responsive} loading="lazy" decoding="async">`,
-    `</button>`,
-    `</figure>`,
-    `<img src="${source}" alt="${caption}"${dimensions}${responsive} loading="lazy" decoding="async">`
-  ].join("");
-}
-
-/**
  * Builds the WebP path for a resized image.
  *
  * @param {string} relativePath Path relative to the relevant content or cache root.
@@ -1032,54 +944,6 @@ async function documentInlineImages(file, documentPath) {
 }
 
 /**
- * Replaces exported image references with local markup and appends omitted images.
- *
- * @param {string} markdown Source Markdown.
- * @param {CachedImage[]} images Cached image metadata entries.
- * @returns {string} Markdown with local figure markup and unused images appended; malformed nonarray images are treated as empty.
- */
-function rewriteEmbeddedImageLinks(markdown, images) {
-
-  // A previous cache may predate the array-backed image metadata. The caller
-  // normally refreshes it, but never let a malformed cache abort publication.
-  images = Array.isArray(images) ? images : [];
-  let imageIndex = 0;
-  const usedImagePaths = new Set();
-  const imageMarkdown = (image, alt, sourceImage) => {
-    if (!sourceImage) return image;
-    usedImagePaths.add(sourceImage.relativePath);
-    return embeddedImageMarkup(sourceImage, markdownAltText(alt) || sourceImage.alt);
-  };
-
-  // Docs' Markdown export uses reference images (`![][image1]`) rather than
-  // inline URLs. Resolve the numbered label directly against the same ordered
-  // inline-object list obtained from the Docs API.
-  let rewritten = markdown.replace(/!\[([^\]]*)\]\[([^\]]+)\]/g, (image, alt, reference) => {
-    const match = reference.trim().match(/^image(\d+)$/i);
-    return imageMarkdown(image, alt, match ? images[Number(match[1]) - 1] : null);
-  });
-
-  rewritten = rewritten.replace(/!\[([^\]]*)\]\((https?:\/\/[^)\s]+)(?:\s+"[^"]*")?\)/g, (image, alt, url) => {
-    if (!/googleusercontent\.com/i.test(url) || imageIndex >= images.length) return image;
-    return imageMarkdown(image, alt, images[imageIndex++]);
-  });
-
-  // The definitions are no longer needed after their image references have
-  // been made inline. Google Docs may embed their source as a data URI.
-  rewritten = rewritten.replace(/^\s*\[image\d+\]:\s*<?(?:https?:\/\/\S+|data:image\/\S+)>?\s*$/gim, "");
-
-  // Some Google Docs image layouts have no Markdown reference in the export.
-  // Preserve them at the end of the document rather than silently losing them.
-  const unreferencedImages = images.filter(({ relativePath }) => !usedImagePaths.has(relativePath));
-  if (!unreferencedImages.length) return rewritten;
-
-  const fallbackImages = unreferencedImages
-    .map((image) => embeddedImageMarkup(image, image.alt))
-    .join("\n\n");
-  return `${rewritten.trimEnd()}\n\n${fallbackImages}\n`;
-}
-
-/**
  * Recursively removes cached images absent from the active path set.
  *
  * Mutates the embedded-image cache by deleting inactive regular files only. Keeps directories
@@ -1124,20 +988,6 @@ function cleanGoogleMarkdown(markdown) {
     .replace(/[\u0000-\u0008\u000E-\u001F\u007F]/g, "");
 }
 
-/**
- * Extracts the URL from a Markdown cover image, preserving other values.
- *
- * @param {*} value Cover metadata value.
- * @returns {*} URL captured from a complete Markdown image expression; original input for other strings or nonstring values.
- */
-function coverPictureSource(value) {
-  if (typeof value !== "string") return value;
-  // A Google Docs metadata table can contain a Markdown image. The theme's
-  // img element needs the URL itself, not the `![alt](url)` expression.
-  const markdownImage = value.trim().match(/^!\[[^\]]*\]\(\s*<?([^\s)>]+)>?(?:\s+["'][^"']*["'])?\s*\)$/);
-  return markdownImage ? markdownImage[1] : value;
-}
-
 const reservedFrontMatterFields = new Set([
   "title",
   "date",
@@ -1173,7 +1023,8 @@ function additionalFrontMatterFields(metadata) {
  * @returns {string} Complete YAML front matter with delimiters, source URL, Drive ID and a trailing blank line.
  */
 function generatedFrontMatter(document, metadata, folderTags) {
-  const coverPicture = coverPictureSource(metadata["cover-picture"] || metadata["cover-image"]);
+  metadata = { ...metadata };
+  const coverPicture = metadata["cover-picture"] || metadata["cover-image"];
   const tags = [...new Set([...(Array.isArray(metadata.tags) ? metadata.tags : []), ...folderTags])];
   const date = normalizeDate(
     metadata.date ||
@@ -1181,11 +1032,13 @@ function generatedFrontMatter(document, metadata, folderTags) {
     new Date().toISOString(),
   );
   
-  const startDate = metadata.startdate || metadata.startDate;
-  const endDate = metadata.enddate || metadata.endDate;
+  const startDate = metadata.startdate || metadata.startDate || metadata["start-date"];
+  const endDate = metadata.enddate || metadata.endDate || metadata["end-date"];
 
   delete metadata.startDate;
   delete metadata.endDate;
+  delete metadata["start-date"];
+  delete metadata["end-date"];
 
   if (startDate) {
     metadata.startdate = normalizeDate(startDate);
@@ -1237,7 +1090,7 @@ function withFrontMatter(document, markdown, folderTags = []) {
   if (frontmatterBoardForced && !tableFrontMatter) return null;
 
   if (/^---\r?\n/.test(markdown)) {
-    return coerceFrontMatterArrays(markdown, arrayFields).markdown.trimEnd();
+    return normalizeFrontMatterDates(coerceFrontMatterArrays(markdown, arrayFields).markdown).trimEnd();
   }
 
   // A table deliberately authored in the document is authoritative. The
@@ -1360,17 +1213,16 @@ async function syncWorkspaceDocument(file, relativeDirectory, safeName, usedPath
   );
   const embeddedImages = await documentInlineImages(file, relativePath);
   const sourceMarkdown = await getCachedDriveContent(file, relativePath, "Google Doc", () => exportMarkdown(file.id));
-  const mappedMarkdown = rewriteEmbeddedImageLinks(
-    replaceCodeFenceLanguages(cleanGoogleMarkdown(sourceMarkdown), codeMappings),
-    embeddedImages,
-  );
-  const content = withFrontMatter(
+  const mappedMarkdown = replaceCodeFenceLanguages(cleanGoogleMarkdown(sourceMarkdown), codeMappings);
+  const markdown = withFrontMatter(
     file,
     moveComponentAfterFirstHeading(mappedMarkdown, "three-shader-card"),
     flattenFolderTags(sourceRelativePath),
   );
-  
-  if (content === null) return console.log(`Ignored ${relativePath}: no leading metadata table.`);
+  if (markdown === null) return console.log(`Ignored ${relativePath}: no leading metadata table.`);
+  const content = rewriteEmbeddedImageLinks(markdown, embeddedImages, {
+    imageUrl: (image) => `${baseUrl}/assets/${image.relativePath}`,
+  });
   const changed = await writeTheFile(insideContent(relativePath), content);
   console.log(`${changed ? "Updated" : "Unchanged"} ${relativePath}`);
 }

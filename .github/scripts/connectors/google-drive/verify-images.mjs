@@ -32,7 +32,7 @@ const [contentArgument, siteArgument, basePathArgument] = process.argv.slice(2);
 const contentDirectory = path.resolve(contentArgument || ".cache/google-drive-build-content");
 const siteDirectory = path.resolve(siteArgument || "_site");
 const basePath = (basePathArgument || "").replace(/\/+$/, "");
-const embeddedAssetPattern = /\/assets\/images\/([a-z0-9-]+-[a-f0-9]{64}(?:-\d+w)?\.(?:avif|gif|jpe?g|png|svg|webp))/gi;
+const embeddedAssetPattern = /\/assets\/images\/((?:[a-z0-9-]+-)?[a-f0-9]{64}(?:-\d+w)?\.(?:avif|gif|jpe?g|png|svg|webp))/gi;
 
 /**
  * Recursively lists files in a directory.
