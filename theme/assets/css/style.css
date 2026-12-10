@@ -2065,12 +2065,14 @@ body.menu-open {
   stroke-linecap: round;
 }
 .clock-hand--hour {
+  transform: rotate(var(--hour-angle, 0deg));
   transition: transform 1550ms cubic-bezier(0.22, 1, 0.36, 1) 140ms;
 }
 .clock-hand--hour line {
   stroke-width: 3.6;
 }
 .clock-hand--minute {
+  transform: rotate(var(--minute-angle, 0deg));
   transition: transform 1850ms cubic-bezier(0.16, 1, 0.3, 1) 140ms;
 }
 .clock-hand--minute line {

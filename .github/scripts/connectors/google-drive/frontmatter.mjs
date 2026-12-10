@@ -151,14 +151,7 @@ export function normalizeMetadataDates(metadata) {
     delete result[timeKey.toLowerCase()];
     delete result[timeKey.replace("Time", "-time")];
     if (time) result[timeKey] = time;
-    if (value) {
-      const normalized = normalizeDate(value);
-      const parts = typeof normalized === "string" && normalized.match(/^(\d{4}-\d{2}-\d{2})T(.+)$/);
-      result[key] = parts ? parts[1] : normalized;
-      // Separate authored hours for the existing theme; preserve explicit time fields.
-      const hasTime = typeof value === "string" && /[T\s](?:à\s*)?\d{1,2}[:h]\d{2}/i.test(value);
-      if (parts && hasTime && !time) result[timeKey] = parts[2];
-    }
+    if (value) result[key] = normalizeDate(value);
   }
   return result;
 }
@@ -171,12 +164,8 @@ export function normalizeFrontMatterDates(markdown) {
       const canonicalKey = key.replace(/-/g, "").toLowerCase().replace(/^(start|end)date$/, "$1Date");
       const metadata = normalizeMetadataDates({ [canonicalKey]: value });
       const date = metadata[canonicalKey];
-      const timeKey = canonicalKey.replace("Date", "Time");
-      const hasTimeField = new RegExp(`^${timeKey}:`, "m").test(fields);
-      const timeLine = metadata[timeKey] && timeKey !== canonicalKey && !hasTimeField
-        ? `\n${timeKey}: ${JSON.stringify(metadata[timeKey])}` : "";
       if (date === value) return line.replace(key, canonicalKey);
-      return `${canonicalKey}: ${JSON.stringify(date)}${timeLine}`;
+      return `${canonicalKey}: ${JSON.stringify(date)}`;
     });
     return start + normalized + end;
   });

@@ -19,7 +19,7 @@ block content
           span.date-separator —
           time(datetime=eventDateTime(startDate, endTime))= `jusqu’à ${endTime}`
 
-      != helpers.component('save-the-date', { startDate, endDate})
+      != helpers.component('save-the-date', { startDate, endDate, startTime, endTime})
 
     - const coverPicture = locals["cover-picture"]
     if coverPicture
