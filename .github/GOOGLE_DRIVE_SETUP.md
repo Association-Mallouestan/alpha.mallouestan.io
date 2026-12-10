@@ -93,6 +93,9 @@ La liste complète des secrets est documentée dans
   pour compatibilité et est réécrit sous `cover-picture`.
   Une image insérée dans le tableau de métadonnées est publiée sous forme
   d'URL locale dans le front matter, sans HTML ni duplication dans le corps.
+  Les couvertures utilisent `/assets/images/...` sans le préfixe du site :
+  le thème l'ajoute lors du rendu. Un lien Markdown `[Photo](URL)` vers une
+  image est également accepté comme valeur de couverture.
   Les champs `date`, `startDate` et `endDate` acceptent les dates ISO et les
   dates françaises numériques, avec une heure facultative : `2026-12-20 09:30`,
   `20/12/2026 9h30` ou `20/12/2026 à 09:30:45 +0100`.

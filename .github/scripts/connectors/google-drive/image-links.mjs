@@ -2,7 +2,7 @@
  * Metadata receives URLs; body images use plain Markdown. Images used
  * only by metadata are not appended to the body as missing illustrations.
  */
-export function rewriteEmbeddedImageLinks(markdown, images, { imageUrl }) {
+export function rewriteEmbeddedImageLinks(markdown, images, { imageUrl, basePath = "" }) {
   images = Array.isArray(images) ? images : [];
   const renderImage = (image, alt) => {
     const caption = String(alt || image.alt || "Illustration")
@@ -25,7 +25,8 @@ export function rewriteEmbeddedImageLinks(markdown, images, { imageUrl }) {
     const render = (original, alt, image) => {
       if (!image) return original;
       usedPaths.add(image.relativePath);
-      return metadata ? imageUrl(image) : renderImage(image, alt);
+      // Templates add the site base path to metadata URLs themselves.
+      return metadata ? `/assets/${image.relativePath}` : renderImage(image, alt);
     };
     let rewritten = source.replace(/!\[([^\]]*)\]\[([^\]]+)\]/g, (original, alt, reference) => {
       const match = reference.trim().match(/^image(\d+)$/i);
@@ -46,7 +47,19 @@ export function rewriteEmbeddedImageLinks(markdown, images, { imageUrl }) {
   };
 
   const frontMatter = markdown.match(/^---\r?\n[\s\S]*?\r?\n---(?=\r?\n|$)/)?.[0] || "";
-  let rewritten = rewrite(frontMatter, true) + rewrite(markdown.slice(frontMatter.length), false);
+  const header = rewrite(frontMatter, true).replace(/^(cover-picture|cover-image):[ \t]*(.*)$/gm, (_, key, scalar) => {
+    let value = scalar.trim();
+    if (value.startsWith('"') && value.endsWith('"')) value = JSON.parse(value);
+    else if (value.startsWith("'") && value.endsWith("'")) value = value.slice(1, -1).replace(/''/g, "'");
+    // A linked image file can also be authored as a regular Markdown link.
+    const link = value.match(/^!?\[[^\]]*\]\(\s*<?([^\s)>]+)>?(?:\s+["'][^"']*["'])?\s*\)$/);
+    if (link) value = link[1];
+    const prefix = basePath.replace(/\/+$/, "");
+    // Also repair previously prefixed metadata without changing external URLs.
+    while (prefix && value.startsWith(`${prefix}/`)) value = value.slice(prefix.length);
+    return `cover-picture: ${JSON.stringify(value)}`;
+  });
+  let rewritten = header + rewrite(markdown.slice(frontMatter.length), false);
   // Keep unresolved definitions so a failed resolution does not break authored images.
   rewritten = rewritten.replace(/^[ \t]*\[image(\d+)\]:[^\r\n]*$/gim, (line, number) => (
     resolvedReferences.has(Number(number)) ? "" : line

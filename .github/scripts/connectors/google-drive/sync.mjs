@@ -1207,6 +1207,7 @@ async function syncWorkspaceDocument(file, relativeDirectory, safeName, usedPath
   if (markdown === null) return console.log(`Ignored ${relativePath}: no leading metadata table.`);
   const content = rewriteEmbeddedImageLinks(markdown, embeddedImages, {
     imageUrl: (image) => `${baseUrl}/assets/${image.relativePath}`,
+    basePath: baseUrl,
   });
   const changed = await writeTheFile(insideContent(relativePath), content);
   console.log(`${changed ? "Updated" : "Unchanged"} ${relativePath}`);

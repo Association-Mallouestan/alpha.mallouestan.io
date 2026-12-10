@@ -98,6 +98,9 @@ if (basePath && referencedImages.size) {
   for (const htmlFile of htmlFiles) {
     const html = await readFile(htmlFile, "utf8");
     const imageAttributes = [...html.matchAll(/\b(?:src|href|srcset)=(["'])(.*?)\1/gi)].map((match) => match[2]);
+    if (imageAttributes.some((value) => value.split(/[\s,]+/).some((url) => url.startsWith(`${basePath}${basePath}/`)))) {
+      missing.push(`site base path duplicated in image URL: ${htmlFile}`);
+    }
     if (imageAttributes.some((value) => {
       rootImageUrl.lastIndex = 0;
       return rootImageUrl.test(value);
