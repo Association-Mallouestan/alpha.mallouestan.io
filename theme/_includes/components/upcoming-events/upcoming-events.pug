@@ -1,4 +1,4 @@
-- const events = (collections.eventsUpcoming || []).slice(0, Number(count || 3))
+- const events = (collections.eventsPost || []).slice(0, Number(count || 3))
 section.upcoming-events.shell(aria-labelledby="upcoming-events-title")
   .section-heading
     div
@@ -36,7 +36,7 @@ section.upcoming-events.shell(aria-labelledby="upcoming-events-title")
       )
         each event in events
           - const eventTitle = event.data.title || event.fileSlug.replace(/-/g, " ")
-          - const start = event.data.startDate ? new Date(event.data.startDate + "T00:00:00") : null
+          - const start = event.data.startDate ? new Date(event.data.startDate) : null
           - const eventDateTime = event.data.startTime ? `${event.data.startDate}T${event.data.startTime}` : event.data.startDate
           - const eventUrl = event.data["external-url"] || event.url
           - const externalTarget = event.data["external-url"] ? "_blank" : null
