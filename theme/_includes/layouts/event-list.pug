@@ -2,70 +2,128 @@ extends ../base.pug
 
 block content
   -
-    const eventCategoryPage = Boolean(tagPage)
-    const pastEventsPage = page.url.startsWith("/events/past")
-    const today = new Date().toISOString().slice(0, 10)
-    const dateOnly = (value) => value instanceof Date
-      ? value.toISOString().slice(0, 10)
-      : String(value || "").slice(0, 10)
-    
-    let events = [];
-    if (eventCategoryPage) {
-      console.log("  Event category page")
-      events = (tagPage.articles || [])
-          .filter((event) => dateOnly(event.data.startDate) >= today)
-          .sort((left, right) =>
-            dateOnly(left.data.startDate).localeCompare(dateOnly(right.data.startDate))
-          )
-    } else if (pastEventsPage) {
-      console.log("  Past events page")
-      events = (pagination.items || [])
-        .filter((event) => dateOnly(event.data.startDate) < today)
-        .sort((left, right) =>
-          dateOnly(right.data.startDate).localeCompare(dateOnly(left.data.startDate))
-        )
-    } else {
-      events = (pagination.items || [])
-        .filter((event) => dateOnly(event.data.startDate) >= today)
-        .sort((left, right) =>
-          dateOnly(left.data.startDate).localeCompare(dateOnly(right.data.startDate))
-        )
+    const hasTagPage = typeof tagPage !== "undefined" && Boolean(tagPage);
+    const hasFolderPage = typeof folderPage !== "undefined" && Boolean(folderPage);
+    const hasEventsAnte = typeof eventsAnte !== "undefined" && Array.isArray(eventsAnte);
+    const hasEventsPost = typeof eventsPost !== "undefined" && Array.isArray(eventsPost);
+    const hasEvents = typeof events !== "undefined" && Array.isArray(events);
+
+    const LISTING_TYPE =
+      hasTagPage ? "tag" :
+      hasFolderPage ? "folder" :
+      hasEventsAnte ? "ante" :
+      hasEventsPost ? "post" :
+      hasEvents ? "normal" :
+      "unknown";
+
+    let activeEvents = [];
+    switch (LISTING_TYPE) {
+      case "tag":
+        activeEvents = (tagPage.data && tagPage.data.events) || tagPage.articles || [];
+        break;
+      case "folder":
+        activeEvents = (folderPage.data && folderPage.data.events) || folderPage.articles || [];
+        break;
+      case "ante":
+        activeEvents = eventsAnte;
+        break;
+      case "post":
+        activeEvents = eventsPost;
+        break;
+      case "normal":
+        activeEvents = events;
+        break;
+      default:
+        console.warn("No valid listing type found. Defaulting to empty event list.");
     }
-    
-    const formatDate = (value) => value instanceof Date
-      ? value
-      : value
-        ? new Date(value + "T00:00:00")
-        : null
-    const monthGroups = events.reduce((groups, event) => {
-      const start = formatDate(event.data.startDate)
-      const key = start ? `${start.getFullYear()}-${start.getMonth()}` : "undated"
+
+    const isPastPage = LISTING_TYPE === "ante";
+    const isMultiPageListing = ["normal", "ante", "post"].includes(LISTING_TYPE);
+
+    const LISTING_CONFIG = {
+      normal: {
+        title: "Les prochaines rencontres.",
+        description: "Ateliers, chantiers, formations et moments pour se retrouver au Mallouestan.",
+        linkHref: "/evenements/passes/",
+        linkLabel: "Rencontres passées",
+        emptyMessage: "Aucune rencontre n'est prévue pour le moment.",
+      },
+      ante: {
+        title: "Rencontres passées.",
+        description: "Un retour sur les rencontres, ateliers et moments partagés au Mallouestan.",
+        linkHref: "/evenements/",
+        linkLabel: "Rencontres à venir",
+        emptyMessage: "Aucune rencontre passée à afficher pour le moment.",
+      },
+      post: {
+        title: "Les prochaines rencontres.",
+        description: "Ateliers, chantiers, formations et moments pour se retrouver au Mallouestan.",
+        linkHref: "/evenements/passes/",
+        linkLabel: "Rencontres passées",
+        emptyMessage: "Aucune rencontre n'est prévue pour le moment.",
+      },
+      tag: {
+        title: (hasTagPage && tagPage.title) || "Formations et stages à venir.",
+        description: "Les prochaines formations et les prochains stages proposés au Mallouestan.",
+        linkHref: "/evenements/",
+        linkLabel: "Toutes les rencontres",
+        emptyMessage: "Aucune formation ni aucun stage n'est prévu pour le moment.",
+      },
+      folder: {
+        title: (hasFolderPage && folderPage.title) || "Dossier des rencontres.",
+        description: (hasFolderPage && folderPage.description) || "Les rencontres regroupées par thématique au Mallouestan.",
+        linkHref: "/evenements/",
+        linkLabel: "Toutes les rencontres",
+        emptyMessage: "Aucune rencontre dans ce dossier pour le moment.",
+      },
+      unknown: {
+        title: "Rencontres.",
+        description: "",
+        linkHref: "/evenements/",
+        linkLabel: "Toutes les rencontres",
+        emptyMessage: "Aucune rencontre à afficher.",
+      },
+    };
+
+    const ui = LISTING_CONFIG[LISTING_TYPE];
+
+    const parseValidDate = (value) => {
+      if (!value) return null;
+      const d = value instanceof Date ? value : new Date(value);
+      return Number.isNaN(d.getTime()) ? null : d;
+    };
+
+    const monthGroups = activeEvents.reduce((groups, event) => {
+      const start = parseValidDate(event.data.startDate);
+      const key = start ? `${start.getFullYear()}-${start.getMonth()}` : "undated";
       const month = start
         ? start.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })
-        : "Date à confirmer"
-      let group = groups[groups.length - 1]
+        : "Date à confirmer";
+      let group = groups[groups.length - 1];
       if (!group || group.key !== key) {
-        group = { key, month, events: [] }
-        groups.push(group)
+        group = { key, month, events: [] };
+        groups.push(group);
       }
-      group.events.push(event)
-      return groups
-    }, [])
+      group.events.push(event);
+      return groups;
+    }, []);
+
   section.archive-page.shell
     header.page-intro
       p.eyebrow Rencontres
-      h1= eventCategoryPage ? "Formations et stages à venir." : pastEventsPage ? "Rencontres passées." : "Les prochaines rencontres."
-      p.page-description= eventCategoryPage ? "Les prochaines formations et les prochains stages proposés au Mallouestan." : pastEventsPage ? "Un retour sur les rencontres, ateliers et moments partagés au Mallouestan." : "Ateliers, chantiers, formations et moments pour se retrouver au Mallouestan."
-      a.text-link(href!=helpers.withBase(eventCategoryPage ? "/events/" : pastEventsPage ? "/events/" : "/events/past/", site.basePath))= eventCategoryPage ? "Toutes les rencontres" : pastEventsPage ? "Rencontres à venir" : "Rencontres passées"
+      h1= ui.title
+      if ui.description
+        p.page-description= ui.description
+      a.text-link(href!=helpers.withBase(ui.linkHref, site.basePath))= ui.linkLabel
 
-    if events.length
+    if activeEvents.length
       each group in monthGroups
         section.event-month-group
           h2.event-month-heading= group.month
           .post-grid
             each event in group.events
               - const eventTitle = event.data.title || event.fileSlug.replace(/-/g, " ")
-              - const start = formatDate(event.data.startDate)
+              - const start = parseValidDate(event.data.startDate)
               - const eventTime = event.data.startTime ? ` à ${event.data.startTime}` : ""
               - const eventDateTime = event.data.startTime ? `${event.data.startDate}T${event.data.startTime}` : event.data.startDate
               - const coverPicture = event.data["cover-picture"]
@@ -83,11 +141,11 @@ block content
                   p.post-author Une rencontre du Mallouestan
                   a.text-link(href!=helpers.withBase(eventUrl, site.basePath) target=externalTarget rel=externalTarget ? "noopener noreferrer" : null aria-label=`Voir ${eventTitle}`) Voir la rencontre <span aria-hidden="true">↗</span>
     else
-      p.empty-state= eventCategoryPage ? "Aucune formation ni aucun stage n'est prévu pour le moment." : pastEventsPage ? "Aucune rencontre passée à afficher pour le moment." : "Aucune rencontre n'est prévue pour le moment."
+      p.empty-state= ui.emptyMessage
 
-    if pagination.href.previous || pagination.href.next
+    if isMultiPageListing && pagination && pagination.href && (pagination.href.previous || pagination.href.next)
       nav.pagination(aria-label="Pages des rencontres")
         if pagination.href.previous
-          a.button.button-secondary(href!=helpers.withBase(pagination.href.previous, site.basePath))= pastEventsPage ? "← Rencontres plus récentes" : "← Rencontres précédentes"
+          a.button.button-secondary(href!=helpers.withBase(pagination.href.previous, site.basePath))= isPastPage ? "← Rencontres plus récentes" : "← Rencontres précédentes"
         if pagination.href.next
-          a.button.button-secondary(href!=helpers.withBase(pagination.href.next, site.basePath))= pastEventsPage ? "Rencontres plus anciennes →" : "Rencontres suivantes →"
+          a.button.button-secondary(href!=helpers.withBase(pagination.href.next, site.basePath))= isPastPage ? "Rencontres plus anciennes →" : "Rencontres suivantes →"

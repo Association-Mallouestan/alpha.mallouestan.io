@@ -1,8 +1,8 @@
 ---
 title: "Chantier participatif fente du bois de chauffage"
 date: "2026-06-27T02:00:00"
-startDate: "2026-06-27T14:00:00"
-endDate: "2026-06-27T19:00:00"
+startDate: "2026-12-27T14:00:00"
+endDate: "2026-12-28T19:00:00"
 cover-picture: "/assets/images/technique/arbres-bois/arbres-trognes-cepees.svg"
 tags:
   - "2026"
