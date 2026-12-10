@@ -54,6 +54,7 @@ import {
   moveComponentAfterFirstHeading,
   normalizeDate,
   normalizeFrontMatterDates,
+  normalizeMetadataDates,
 } from "./frontmatter.mjs";
 import { rewriteEmbeddedImageLinks } from "./image-links.mjs";
 import { parseCodeMappings, replaceCodeFenceLanguages } from "./code-fence-mapping.mjs";
@@ -1023,7 +1024,7 @@ function additionalFrontMatterFields(metadata) {
  * @returns {string} Complete YAML front matter with delimiters, source URL, Drive ID and a trailing blank line.
  */
 function generatedFrontMatter(document, metadata, folderTags) {
-  metadata = { ...metadata };
+  metadata = normalizeMetadataDates(metadata);
   const coverPicture = metadata["cover-picture"] || metadata["cover-image"];
   const tags = [...new Set([...(Array.isArray(metadata.tags) ? metadata.tags : []), ...folderTags])];
   const date = normalizeDate(
@@ -1032,22 +1033,6 @@ function generatedFrontMatter(document, metadata, folderTags) {
     new Date().toISOString(),
   );
   
-  const startDate = metadata.startdate || metadata.startDate || metadata["start-date"];
-  const endDate = metadata.enddate || metadata.endDate || metadata["end-date"];
-
-  delete metadata.startDate;
-  delete metadata.endDate;
-  delete metadata["start-date"];
-  delete metadata["end-date"];
-
-  if (startDate) {
-    metadata.startdate = normalizeDate(startDate);
-  }
-
-  if (endDate) {
-    metadata.enddate = normalizeDate(endDate);
-  }
-
   const sourceUrl = document.webViewLink || `https://docs.google.com/document/d/${document.id}/edit`;
   const frontMatterLines = [
     "---",

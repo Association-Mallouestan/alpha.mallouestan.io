@@ -136,15 +136,47 @@ export function normalizeDate(value) {
   return `${String(year).padStart(4, "0")}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}:${pad(second)}${fraction || ""}${timezone}`;
 }
 
+/** Use the event field names consumed by the site mappings and templates. */
+export function normalizeMetadataDates(metadata) {
+  const result = { ...metadata };
+  if (result.date) result.date = normalizeDate(result.date);
+  for (const key of ["startDate", "endDate"]) {
+    const lower = key.toLowerCase();
+    const hyphenated = key.replace("Date", "-date");
+    const value = result[key] || result[lower] || result[hyphenated];
+    delete result[lower];
+    delete result[hyphenated];
+    const timeKey = key.replace("Date", "Time");
+    const time = result[timeKey] || result[timeKey.toLowerCase()] || result[timeKey.replace("Time", "-time")];
+    delete result[timeKey.toLowerCase()];
+    delete result[timeKey.replace("Time", "-time")];
+    if (time) result[timeKey] = time;
+    if (value) {
+      const normalized = normalizeDate(value);
+      const parts = typeof normalized === "string" && normalized.match(/^(\d{4}-\d{2}-\d{2})T(.+)$/);
+      result[key] = parts ? parts[1] : normalized;
+      // Separate authored hours for the existing theme; preserve explicit time fields.
+      const hasTime = typeof value === "string" && /[T\s](?:à\s*)?\d{1,2}[:h]\d{2}/i.test(value);
+      if (parts && hasTime && !time) result[timeKey] = parts[2];
+    }
+  }
+  return result;
+}
+
 /** Normalize date scalars in authored YAML without touching the Markdown body. */
 export function normalizeFrontMatterDates(markdown) {
   return markdown.replace(/^(---\r?\n)([\s\S]*?)(\r?\n---(?=\r?\n|$))/, (_, start, fields, end) => {
     const normalized = fields.replace(/^(date|startdate|enddate|startDate|endDate|start-date|end-date):[ \t]*(.*)$/gm, (line, key, scalar) => {
       const value = yamlScalarValue(scalar);
-      const date = normalizeDate(value);
-      const canonicalKey = key.replace(/-/g, "").toLowerCase();
+      const canonicalKey = key.replace(/-/g, "").toLowerCase().replace(/^(start|end)date$/, "$1Date");
+      const metadata = normalizeMetadataDates({ [canonicalKey]: value });
+      const date = metadata[canonicalKey];
+      const timeKey = canonicalKey.replace("Date", "Time");
+      const hasTimeField = new RegExp(`^${timeKey}:`, "m").test(fields);
+      const timeLine = metadata[timeKey] && timeKey !== canonicalKey && !hasTimeField
+        ? `\n${timeKey}: ${JSON.stringify(metadata[timeKey])}` : "";
       if (date === value) return line.replace(key, canonicalKey);
-      return `${canonicalKey}: ${JSON.stringify(date)}`;
+      return `${canonicalKey}: ${JSON.stringify(date)}${timeLine}`;
     });
     return start + normalized + end;
   });
@@ -331,7 +363,7 @@ export function extractLeadingTableFrontMatter(markdown, arrayFields = new Set()
   const bodyLines = removeClosingWrapper(lines.slice(end), wrapperMarker);
 
   return {
-    metadata: values,
+    metadata: normalizeMetadataDates(values),
     markdown: bodyLines.join("\n").replace(/^\s*\n/, ""),
   };
 }

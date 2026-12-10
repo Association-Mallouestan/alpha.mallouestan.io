@@ -93,11 +93,16 @@ La liste complète des secrets est documentée dans
   pour compatibilité et est réécrit sous `cover-picture`.
   Une image insérée dans le tableau de métadonnées est publiée sous forme
   d'URL locale dans le front matter, sans HTML ni duplication dans le corps.
-  Les champs `date`, `startdate` et `enddate` acceptent les dates ISO et les
+  Les champs `date`, `startDate` et `endDate` acceptent les dates ISO et les
   dates françaises numériques, avec une heure facultative : `2026-12-20 09:30`,
   `20/12/2026 9h30` ou `20/12/2026 à 09:30:45 +0100`.
-  L'import les normalise en ISO en conservant l'heure et le fuseau explicite.
-  Une date sans heure reçoit `T00:00:00` ; aucun fuseau n'est ajouté implicitement.
+  Le champ `date` est normalisé en ISO (avec `T00:00:00` sans heure explicite).
+  Pour les événements, le connecteur sépare les valeurs en `startDate` / `endDate`
+  au format `YYYY-MM-DD` et `startTime` / `endTime` pour les heures et leur
+  fuseau explicite. Les heures déjà renseignées séparément sont prioritaires.
+  Aucun fuseau n'est ajouté implicitement.
+  Les variantes `startdate` / `enddate` et `start-date` / `end-date` sont
+  réécrites en `startDate` / `endDate`, comme attendu par le thème.
   Cette normalisation s'applique aussi au front matter YAML déjà présent.
   Sa valeur peut être un chemin d'image publié (`/assets/images/...`), une URL
   d'image HTTPS ou un lien de partage Google Drive vers un fichier image
