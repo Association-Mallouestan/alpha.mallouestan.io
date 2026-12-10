@@ -1029,7 +1029,9 @@ function generatedFrontMatter(document, metadata, folderTags) {
   const frontMatterLines = [
     "---",
     `title: "${yamlString(metadata.title || document.name)}"`,
-    `date: "${yamlString(date)}"`,
+    `date: ${metadata.date}`,
+    `start-date: ${metadata.startDate}`,
+    `end-date: ${metadata.endDate}`,
     ...(metadata.eyebrow ? [`eyebrow: "${yamlString(metadata.eyebrow)}"`] : []),
     ...(coverPicture ? [`cover-picture: "${yamlString(coverPicture)}"`] : []),
     ...(tags.length
