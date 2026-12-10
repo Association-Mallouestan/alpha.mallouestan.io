@@ -52,7 +52,7 @@ export function generatedFrontMatter(document, metadata, folderTags) {
   for (const field of ["date", "startDate", "endDate"]) {
     const value = metadata[field];
     if (value !== undefined && value !== null && value !== "") {
-      metadata[field] = value;
+      metadata[field] = new Date(value).toISOString();
     }
   }
   const coverPicture = metadata["cover-picture"] || metadata["cover-image"];
@@ -62,7 +62,7 @@ export function generatedFrontMatter(document, metadata, folderTags) {
   const frontMatterLines = [
     "---",
     `title: "${yamlString(metadata.title || document.name)}"`,
-    `date: "${yamlString(metadata.date)}"`,
+    `date: "${yamlString(new Date(metadata.date).toISOString())}"`,
     ...(metadata.eyebrow ? [`eyebrow: "${yamlString(metadata.eyebrow)}"`] : []),
     ...(coverPicture ? [`cover-picture: "${yamlString(coverPicture)}"`] : []),
     ...(tags.length
