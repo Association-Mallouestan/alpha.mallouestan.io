@@ -52,9 +52,6 @@ import {
   coerceFrontMatterArrays,
   extractLeadingTableFrontMatter,
   moveComponentAfterFirstHeading,
-  normalizeDate,
-  normalizeFrontMatterDates,
-  normalizeMetadataDates,
 } from "./frontmatter.mjs";
 import { rewriteEmbeddedImageLinks } from "./image-links.mjs";
 import { parseCodeMappings, replaceCodeFenceLanguages } from "./code-fence-mapping.mjs";
@@ -1024,14 +1021,9 @@ function additionalFrontMatterFields(metadata) {
  * @returns {string} Complete YAML front matter with delimiters, source URL, Drive ID and a trailing blank line.
  */
 function generatedFrontMatter(document, metadata, folderTags) {
-  metadata = normalizeMetadataDates(metadata);
   const coverPicture = metadata["cover-picture"] || metadata["cover-image"];
   const tags = [...new Set([...(Array.isArray(metadata.tags) ? metadata.tags : []), ...folderTags])];
-  const date = normalizeDate(
-    metadata.date ||
-    document.modifiedTime ||
-    new Date().toISOString(),
-  );
+  const date = metadata.date || document.modifiedTime || new Date().toISOString();
   
   const sourceUrl = document.webViewLink || `https://docs.google.com/document/d/${document.id}/edit`;
   const frontMatterLines = [
@@ -1075,7 +1067,7 @@ function withFrontMatter(document, markdown, folderTags = []) {
   if (frontmatterBoardForced && !tableFrontMatter) return null;
 
   if (/^---\r?\n/.test(markdown)) {
-    return normalizeFrontMatterDates(coerceFrontMatterArrays(markdown, arrayFields).markdown).trimEnd();
+    return coerceFrontMatterArrays(markdown, arrayFields).markdown.trimEnd();
   }
 
   // A table deliberately authored in the document is authoritative. The

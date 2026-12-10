@@ -68,6 +68,9 @@ Les secrets `GOOGLE_SERVICE_ACCOUNT_JSON` et
 La liste complète des secrets est documentée dans
 [`CONNECTORS.md`](CONNECTORS.md).
 
+Le [journal des modifications](CHANGELOG_GOOGLE_DRIVE.md) détaille les
+corrections de dates, d'images et de rendu des rencontres, avec des schémas Mermaid.
+
 ## Périmètre de l'import
 
 - Les Google Docs du dossier choisi et de ses sous-dossiers sont exportés en
@@ -96,17 +99,14 @@ La liste complète des secrets est documentée dans
   Les couvertures utilisent `/assets/images/...` sans le préfixe du site :
   le thème l'ajoute lors du rendu. Un lien Markdown `[Photo](URL)` vers une
   image est également accepté comme valeur de couverture.
-  Les champs `date`, `startDate` et `endDate` acceptent les dates ISO et les
-  dates françaises numériques, avec une heure facultative : `2026-12-20 09:30`,
-  `20/12/2026 9h30` ou `20/12/2026 à 09:30:45 +0100`.
-  Les champs `date`, `startDate` et `endDate` sont normalisés en ISO en
-  conservant l'heure dans la valeur : `2026-11-28 02:00:00` devient
-  `2026-11-28T02:00:00`. L'heure n'est ni déplacée vers un autre champ ni
-  convertie dans un autre fuseau. Sans heure explicite, `T00:00:00` est ajouté.
-  Aucun fuseau n'est ajouté implicitement.
-  Les variantes `startdate` / `enddate` et `start-date` / `end-date` sont
-  réécrites en `startDate` / `endDate`, comme attendu par le thème.
-  Cette normalisation s'applique aussi au front matter YAML déjà présent.
+  Les valeurs de `date`, `startDate` et `endDate` sont conservées telles
+  qu'elles sont saisies : le connecteur ne les parse pas, ne les valide pas
+  et ne les convertit pas en ISO. Il n'ajoute ni heure ni fuseau.
+  Dans les tableaux, les noms `startdate` / `start-date` et `enddate` /
+  `end-date` sont réécrits en `startDate` / `endDate`, sans modifier les valeurs.
+  Le front matter YAML existant conserve ses champs et valeurs de dates.
+  Sans champ `date`, le front matter généré utilise la date de modification
+  Drive, ou la date courante en dernier recours.
   Sa valeur peut être un chemin d'image publié (`/assets/images/...`), une URL
   d'image HTTPS ou un lien de partage Google Drive vers un fichier image
   (`https://drive.google.com/file/d/<id>/view`). Ce dernier est converti en

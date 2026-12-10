@@ -110,67 +110,6 @@ function yamlScalarValue(value) {
   return trimmed;
 }
 
-/** Normalize ISO or French numeric dates, preserving the authored time and offset.
- * Unrecognized or invalid values are returned unchanged; no host timezone is inferred.
- */
-export function normalizeDate(value) {
-  if (typeof value !== "string") return value;
-  const match = value.trim().match(
-    /^(?:(\d{4})-(\d{1,2})-(\d{1,2})|(\d{1,2})\/(\d{1,2})\/(\d{4}))(?:[T\s]+(?:à\s*)?(\d{1,2})(?::|h)(\d{2})(?::(\d{2})(\.\d+)?)?(?:\s*(Z|[+-]\d{2}:?\d{2}))?)?$/i,
-  );
-  if (!match) return value;
-  const [, isoYear, isoMonth, isoDay, frDay, frMonth, frYear, hour, minute, second, fraction, offset] = match;
-  const year = Number(isoYear || frYear);
-  const month = Number(isoMonth || frMonth);
-  const day = Number(isoDay || frDay);
-  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  if (month < 1 || month > 12 || day < 1 || day > days[month - 1]
-    || Number(hour || 0) > 23 || Number(minute || 0) > 59 || Number(second || 0) > 59) return value;
-  if (offset && offset.toUpperCase() !== "Z") {
-    const digits = offset.replace(/[^0-9]/g, "");
-    if (Number(digits.slice(0, 2)) > 23 || Number(digits.slice(2)) > 59) return value;
-  }
-  const pad = (part) => String(part || 0).padStart(2, "0");
-  const timezone = (offset || "").replace(/^([+-]\d{2})(\d{2})$/, "$1:$2").toUpperCase();
-  return `${String(year).padStart(4, "0")}-${pad(month)}-${pad(day)}T${pad(hour)}:${pad(minute)}:${pad(second)}${fraction || ""}${timezone}`;
-}
-
-/** Use the event field names consumed by the site mappings and templates. */
-export function normalizeMetadataDates(metadata) {
-  const result = { ...metadata };
-  if (result.date) result.date = normalizeDate(result.date);
-  for (const key of ["startDate", "endDate"]) {
-    const lower = key.toLowerCase();
-    const hyphenated = key.replace("Date", "-date");
-    const value = result[key] || result[lower] || result[hyphenated];
-    delete result[lower];
-    delete result[hyphenated];
-    const timeKey = key.replace("Date", "Time");
-    const time = result[timeKey] || result[timeKey.toLowerCase()] || result[timeKey.replace("Time", "-time")];
-    delete result[timeKey.toLowerCase()];
-    delete result[timeKey.replace("Time", "-time")];
-    if (time) result[timeKey] = time;
-    if (value) result[key] = normalizeDate(value);
-  }
-  return result;
-}
-
-/** Normalize date scalars in authored YAML without touching the Markdown body. */
-export function normalizeFrontMatterDates(markdown) {
-  return markdown.replace(/^(---\r?\n)([\s\S]*?)(\r?\n---(?=\r?\n|$))/, (_, start, fields, end) => {
-    const normalized = fields.replace(/^(date|startdate|enddate|startDate|endDate|start-date|end-date):[ \t]*(.*)$/gm, (line, key, scalar) => {
-      const value = yamlScalarValue(scalar);
-      const canonicalKey = key.replace(/-/g, "").toLowerCase().replace(/^(start|end)date$/, "$1Date");
-      const metadata = normalizeMetadataDates({ [canonicalKey]: value });
-      const date = metadata[canonicalKey];
-      if (date === value) return line.replace(key, canonicalKey);
-      return `${canonicalKey}: ${JSON.stringify(date)}`;
-    });
-    return start + normalized + end;
-  });
-}
-
 /**
  * Converts configured scalar front-matter fields into YAML lists.
  *
@@ -290,7 +229,10 @@ function tableMetadata(rows, knownArrayFields) {
         const isArray = /\[\]$/.test(plainKey)
           || normalizedKey === "folders"
           || knownArrayFields.has(normalizedKey);
-        return [normalizedKey === "titre" ? "title" : normalizedKey, isArray ? tagsFrom(value) : value];
+        const fieldKey = normalizedKey === "titre" ? "title" : normalizedKey
+          .replace(/^(start|end)-?date$/, "$1Date")
+          .replace(/^(start|end)-?time$/, "$1Time");
+        return [fieldKey, isArray ? tagsFrom(value) : value];
       })
       .filter(([key]) => key && key !== "key" && key !== "field"),
   );
@@ -352,7 +294,7 @@ export function extractLeadingTableFrontMatter(markdown, arrayFields = new Set()
   const bodyLines = removeClosingWrapper(lines.slice(end), wrapperMarker);
 
   return {
-    metadata: normalizeMetadataDates(values),
+    metadata: values,
     markdown: bodyLines.join("\n").replace(/^\s*\n/, ""),
   };
 }
