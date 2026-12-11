@@ -3,8 +3,8 @@ items:
     url: /
   - title: Nous découvrir
     submenu:
-      - title: Nos rencontres
-        url: /events/
+      - title: Événements et rencontres
+        url: /evenements/a-venir/
       - title: Nos objectifs
         url: /f/objectifs/
       - title: Formations/stages à venir

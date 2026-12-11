@@ -41,6 +41,10 @@
   line-height: 1.05;
 }
 
+.featured-copy h2 a {
+  color: var(--surface);
+}
+
 .featured-copy h2 a:hover {
   color: var(--accent);
 }

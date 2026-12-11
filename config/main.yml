@@ -1,6 +1,11 @@
 base-path: "/alpha.mallouestan.io/"
 site-url: "http://association-mallouestan.github.io/"
 
+404-page: 
+  layout: bare
+  # Path is relative to content folder
+  path: /404.md
+
 front-caching: 
   # Cache prefix for all cached URLs. 
   cache-prefix: mallouestan-site-

@@ -5,7 +5,7 @@ section.upcoming-events.shell(aria-labelledby="upcoming-events-title")
       p.eyebrow= eyebrow
       h2#upcoming-events-title= title
       p.upcoming-events-description= description
-    a.text-link(href!=helpers.withBase("/events/", site.basePath))
+    a.text-link(href!=helpers.withBase("/evenements/a-venir/", site.basePath))
       = linkText
       span(aria-hidden="true") ↗
   if events.length

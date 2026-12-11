@@ -6,7 +6,7 @@ block content
   section.archive-page.shell(class=tagHue !== undefined ? "has-tag-hue" : null style=tagHue !== undefined ? `--tag-hue: ${tagHue}` : null)
     header.page-intro
       p.eyebrow Thème
-      h1= tagPage.name
+      h1= tagPage.metadata.title || tagPage.name
       p.page-description= tagPage.metadata.description || "Ressources associées à ce thème."
 
     if articles.length
