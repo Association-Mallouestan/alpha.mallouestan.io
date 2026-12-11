@@ -1,5 +1,5 @@
-base-path: "/alpha.mallouestan.io/"
-site-url: "http://association-mallouestan.github.io/"
+base-path: "/"
+site-url: "https://www.mallouestan.org/"
 
 404-page: 
   layout: bare
