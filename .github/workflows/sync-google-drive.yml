@@ -115,7 +115,6 @@ jobs:
             --volume "$GITHUB_WORKSPACE/config:/app/config:ro" \
             --volume "$GITHUB_WORKSPACE/theme:/app/theme" \
             --volume "$GITHUB_WORKSPACE/_site:/app/_site" \
-            --env SITE_BASE_PATH="/${{ github.event.repository.name }}" \
             benchpress-pages-builder npm run build
 
       - name: Upload Pages artifact
