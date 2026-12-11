@@ -12,12 +12,6 @@ tag-listing:
     formations-stages:
       title: Formations et stages à venir
       description: Les prochaines formations et les prochains stages proposés au Mallouestan.
-listing:
-  path: events
-  layout: event-list
-  pagination:
-    size: 12
-    generatePageOnEmptyData: true
 date-split: 
   key: startDate
   ante-listing:

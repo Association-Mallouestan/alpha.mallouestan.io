@@ -10,19 +10,24 @@ tag-listing:
   path: t
   layout: tag-list
   tags:
-    ressource:
-      description: Des repères, des récits et des outils partagés par le collectif.
+    specifique:
+      title: Quelques questions spécifiques
+      description: Des réponses à des certaines questions que l'on nous pose souvent.
+    technique:
+      title: Ressources techniques
+      description: Des techniques et des savoir-faire partagés par le collectif.
     actualité:
+      title: Actualités
       description: Les nouvelles et les évolutions du Mallouestan.
-    chantiers:
-      description: Les chantiers menés au fil des saisons au Mallouestan.
     visite:
+      title: Info pratique sur les visites
       description: Les informations utiles pour préparer une visite.
     newsletters:
+      title: Newsletters
       description: Les lettres d'information du collectif.
-    philosophie:
-      title: Nos idées
-      description: Nos réflexion politiques et philosophiques
+    charte:
+      title: Charte
+      description: La charte du Mallouestan et ses annexes
 folder-listing:
   path: f
   layout: folder-list

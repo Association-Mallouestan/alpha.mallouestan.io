@@ -42,7 +42,7 @@ block content
 
     const LISTING_CONFIG = {
       normal: {
-        title: "Les prochaines rencontres.",
+        title: "Toutes les rencontres.",
         description: "Ateliers, chantiers, formations et moments pour se retrouver au Mallouestan.",
         linkHref: "/evenements/passes/",
         linkLabel: "Rencontres passées",
@@ -51,7 +51,7 @@ block content
       ante: {
         title: "Rencontres passées.",
         description: "Un retour sur les rencontres, ateliers et moments partagés au Mallouestan.",
-        linkHref: "/evenements/",
+        linkHref: "/evenements/a-venir/",
         linkLabel: "Rencontres à venir",
         emptyMessage: "Aucune rencontre passée à afficher pour le moment.",
       },
@@ -63,23 +63,23 @@ block content
         emptyMessage: "Aucune rencontre n'est prévue pour le moment.",
       },
       tag: {
-        title: (hasTagPage && tagPage.title) || "Formations et stages à venir.",
+        title: (hasTagPage && tagPage.title) || "Evenements à venir.",
         description: "Les prochaines formations et les prochains stages proposés au Mallouestan.",
-        linkHref: "/evenements/",
+        linkHref: "/evenements/a-venir/",
         linkLabel: "Toutes les rencontres",
         emptyMessage: "Aucune formation ni aucun stage n'est prévu pour le moment.",
       },
       folder: {
-        title: (hasFolderPage && folderPage.title) || "Dossier des rencontres.",
+        title: (hasFolderPage && folderPage.title) || "Dossier de rencontres.",
         description: (hasFolderPage && folderPage.description) || "Les rencontres regroupées par thématique au Mallouestan.",
-        linkHref: "/evenements/",
+        linkHref: "/evenements/a-venir/",
         linkLabel: "Toutes les rencontres",
         emptyMessage: "Aucune rencontre dans ce dossier pour le moment.",
       },
       unknown: {
         title: "Rencontres.",
         description: "",
-        linkHref: "/evenements/",
+        linkHref: "/evenements/a-venir/",
         linkLabel: "Toutes les rencontres",
         emptyMessage: "Aucune rencontre à afficher.",
       },

@@ -488,43 +488,6 @@ body.menu-open {
   line-height: 0.99;
 }
 
-.button {
-  display: inline-flex;
-  min-height: 46px;
-  align-items: center;
-  justify-content: center;
-  gap: 18px;
-  padding: 11px 18px;
-  border: 1px solid transparent;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  transition: transform 160ms ease, background-color 160ms ease;
-}
-
-.button:hover {
-  transform: translateY(-2px);
-}
-
-.button-primary {
-  background: var(--ink);
-  color: var(--surface);
-}
-
-.button-primary:hover {
-  background: #39483a;
-  color: var(--surface);
-}
-
-.button-secondary {
-  border-color: var(--line);
-}
-
-.button-secondary:hover {
-  border-color: var(--ink);
-  color: var(--ink);
-}
-
 .text-link {
   display: inline-flex;
   align-items: center;
@@ -1002,10 +965,7 @@ body.menu-open {
 }
 
 .prose a {
-  text-decoration: underline;
-  text-decoration-color: #9bab7d;
-  text-underline-offset: 3px;
-  color: #9bab7d;
+  color: var(--ink);
 }
 
 .prose ul,
@@ -1017,7 +977,7 @@ body.menu-open {
   margin: 2em 0;
   padding: 3px 0 3px 24px;
   border-left: 2px solid var(--accent-deep);
-  color: #56644e;
+  color: var(--muted);
   font-family: var(--serif);
   font-size: 24px;
   line-height: 1.45;
@@ -1027,6 +987,7 @@ body.menu-open {
   height: auto;
   margin-block: 2em;
   border-radius: 7px;
+  margin-top: 0px;
 }
 
 .article-content img:not(a img) {
@@ -1517,4 +1478,43 @@ body.menu-open {
   .loader-progress-track span {
     transition: none;
   }
+}
+
+
+
+.button {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 11px 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: transform 160ms ease, background-color 160ms ease;
+}
+
+.button:hover {
+  transform: translateY(-2px);
+}
+
+.button-primary {
+  background: var(--ink);
+  color: var(--surface) !important;
+}
+
+.button-primary:hover {
+  background: #39483a;
+  color: var(--surface);
+}
+
+.button-secondary {
+  border-color: var(--line);
+}
+
+.button-secondary:hover {
+  border-color: var(--ink);
+  color: var(--ink) !important;
 }
