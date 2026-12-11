@@ -11,7 +11,7 @@ block content
       p.eyebrow Rencontres
       h2= eventTitle
       p.event-dates
-        time(datetime=eventDateTime(startDate, startTime))= startDate
+        time(datetime=eventDateTime(startDate, startTime))= new Date(startDate).toLocaleString();
         if endDate && endDate !== startDate
           span.date-separator —
           time(datetime=eventDateTime(endDate, endTime))= endDate

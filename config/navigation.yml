@@ -28,7 +28,7 @@ items:
   - title: Séjour et visite
     submenu:
       - title: Guide de visite
-        url: /r/guide-de-visite/
+        url: /r/visites-guide/
       - title: Charte
         url: /r/charte-principale/
       - title: Nous contacter
