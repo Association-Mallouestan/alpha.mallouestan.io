@@ -1,0 +1,98 @@
+.paper-grain(aria-hidden="true")
+// Top Navigation / Minimal Editorial Header
+header.relative.z-20.w-full.max-w-7xl.mx-auto.px-5.pt-6.pb-2.flex.items-center.justify-between(class="sm:px-8")
+  a.group.inline-flex.items-center.text-ink.transition-colors(
+    class="gap-2.5 hover:text-moss" 
+    href="/"
+    )
+    span.rounded-full.bg-moss.transition-colors(class="w-2.5 h-2.5 group-hover:bg-plum")
+    span.text-xs.font-semibold.tracking-widest.uppercase(class="sm:text-sm") Le Mallouestan · Erreur 404
+// Main Split / Layered Layout: Typography + Interactive Ontological Graph
+main.relative.z-10.flex-1.w-full.max-w-7xl.mx-auto.px-5.py-4.grid.grid-cols-1.gap-6.items-center(class="sm:px-8 lg:py-6 lg:grid-cols-12 lg:gap-8")
+  // Left Column: Editorial Quote & Controls
+  section.flex.flex-col.justify-center.space-y-6.order-2(class="lg:col-span-5 lg:order-1")
+    // Main User Quote
+    .space-y-3
+      h1.font-serif.text-3xl.tracking-tight.text-ink.font-normal(class="sm:text-4xl xl:text-[2.65rem] leading-[1.16]") Cette page n'existe pas, même si peut-être vous le souhaitez très fort
+      p.font-serif.italic.text-xl.text-plum.leading-snug(class="sm:text-2xl")
+        span.plum-underline (c'est de la faute du matérialisme)
+    // Brief Philosophical Note echoing Chapter VII
+    p.text-sm.text-charcoal.leading-relaxed.max-w-md(class="sm:text-base")
+      | Pour qu'un objet — ou une page web — fasse partie du réel, il lui faut des
+      strong.font-medium.text-ink conditions matérielles
+      | reliées au reste du vivant.
+      |   Sans humus, sans ruisseau ni maisonnée pour la porter...
+    // Action Buttons
+    .flex.flex-col.flex-wrap.items-stretch.gap-3.pt-1(class="sm:flex-row sm:items-center")
+      a.inline-flex.items-center.justify-center.px-5.rounded-xl.bg-ink.text-linen.font-medium.text-sm.shadow-sm.transition-all.duration-200(
+        class="gap-2.5 py-3.5 hover:bg-moss focus:outline-none focus:ring-2 focus:ring-moss focus:ring-offset-2 focus:ring-offset-linen" 
+        href="/"
+        )
+        span Rejoindre le tissu matériel (Accueil)
+        svg.w-4.h-4(
+          stroke-width="1.8" 
+          stroke="currentColor" 
+          fill="none" 
+          viewBox="0 0 20 20"
+          )
+          path(
+            d="M4 10h12m0 0l-4-4m4 4l-4 4" 
+            stroke-linejoin="round" 
+            stroke-linecap="round"
+            )
+      button#wishBtn.inline-flex.items-center.justify-center.gap-2.px-4.rounded-xl.text-ink.border.font-medium.text-sm.transition-all.duration-200(
+        class="py-3.5 bg-parchment/90 hover:bg-plum/10 hover:text-plum border-ink/15 hover:border-plum/40 focus:outline-none focus:ring-2 focus:ring-plum focus:ring-offset-2 focus:ring-offset-linen active:scale-[0.98]" 
+        type="button"
+        )
+        svg.w-4.h-4.text-plum(
+          stroke-width="1.8" 
+          stroke="currentColor" 
+          fill="none" 
+          viewBox="0 0 24 24"
+          )
+          path(
+            d="M12 3v3m0 12v3m9-9h-3M6 12H3m15.364-6.364l-2.121 2.121M8.757 15.243l-2.121 2.121m0-12.728l2.121 2.121m8.486 8.486l2.121 2.121" 
+            stroke-linejoin="round" 
+            stroke-linecap="round"
+            )
+        span Forcer l'existence par la pensée
+    // Dynamic Philosophical Diagnostic Status Box
+    .flex.items-center(class="min-h-[3.25rem]")
+      #statusToast.toast-hidden.transition-all.duration-300.inline-flex.items-start.rounded-xl.backdrop-blur-sm.border.shadow-sm.text-xs.text-ink(
+        class="sm:items-center gap-2.5 px-3.5 py-2.5 bg-white/75 border-plum/30 sm:text-sm" 
+        aria-live="polite" 
+        role="status"
+        )
+        span#statusDot.w-2.h-2.rounded-full.bg-plum.mt-1.shrink-0(class="sm:mt-0")
+        span#statusText.leading-snug Idéalisme détecté : aucun mycélium relié à cette URL.
+  // Right Column: Interactive Ontological Graph Canvas (Inspired by PDF pp. 115-120)
+  section.order-1.relative(class="lg:col-span-7 lg:order-2")
+    .relative.w-full.rounded-2xl.border.shadow-inner.overflow-hidden(class="h-[390px] sm:h-[470px] lg:h-[560px] bg-parchment/45 border-ink/10")
+      // Subtle top-left diagram caption mimicking the book's hand-drawn schema
+      .absolute.left-4.z-10.pointer-events-none.flex.flex-col(class="top-3.5")
+        span.font-hand.text-lg.leading-none(class="sm:text-xl text-charcoal/90") Fig. 404 — Graphe ontologique du réel
+        span(class="text-[11px] text-charcoal/65 mt-0.5") Glissez la bulle « 404 » vers le vivant pour tenter de la matérialiser
+      // Interactive Node Inspector Pill (Top Right)
+      #nodeInspector.absolute.z-10.pointer-events-none.hidden.items-center.gap-2.px-3.rounded-full.backdrop-blur-sm.border.text-xs.text-charcoal.transition-opacity.duration-200.opacity-85(class="top-3.5 right-3.5 sm:flex py-1.5 bg-linen/90 border-ink/10")
+        span#inspectorDot.w-2.h-2.rounded-full.bg-moss
+        span#inspectorLabel Survolez ou déplacez un nœud
+      // Main HTML5 Canvas
+      canvas#ontologyCanvas(
+        aria-label="Animation interactive représentant le graphe matérialiste du Mallouestan où les éléments du vivant (Sol, Humus, Mycélium, Mulot, Chouette, Ruisseau, Maison) sont interconnectés, tandis que la page 404 flotte isolée dans une bulle en pointillés faute de conditions matérielles."
+        )
+      // Mobile legend at bottom of canvas
+      .absolute.left-3.right-3.flex.items-center.justify-between.pointer-events-none.backdrop-blur-sm.px-3.rounded-lg.border(class="sm:hidden bottom-2.5 text-[11px] text-charcoal/75 bg-linen/80 py-1.5 border-ink/10")
+        span.inline-flex.items-center.gap-1
+          span.w-2.h-2.rounded-full.bg-plum
+          | Vivant sentient
+        span.inline-flex.items-center.gap-1
+          span.w-2.h-2.rounded-full.bg-moss
+          | Milieu & maisonnée
+        span.inline-flex.items-center.gap-1
+          span.w-2.h-2.rounded-full.border.border-dashed.border-ochre
+          | Hors-sol
+
+
+script!= `const ONTOLOGY_CONFIG = JSON.parse(\`${JSON.stringify(configuration)}\`)`
+
+script(src!= helpers.withBase("/assets/theme/js/ont-graph.js", site.basePath) defer)

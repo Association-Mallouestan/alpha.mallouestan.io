@@ -1699,6 +1699,90 @@ body.menu-open {
     margin-top: 24px;
   }
 }
+/* Tactile zine / warm linen aesthetics */
+:root {
+  --bg-linen: #F6F3EC;
+  --ink: #1E201D;
+  --moss: #4A6B53;
+  --plum: #8E3B63;
+  --ochre: #C87D55;
+}
+
+body {
+  background-color: var(--bg-linen);
+  color: var(--ink);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle organic paper grain overlay using inline SVG filter */
+.paper-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+/* Interactive canvas styling */
+#ontologyCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Custom subtle animations for editorial elements */
+@keyframes floatSlow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.badge-pulse {
+  animation: floatSlow 5s ease-in-out infinite;
+}
+
+/* Felt-tip underline inspired by page 117 axiologique plum marker */
+.plum-underline {
+  position: relative;
+  display: inline-block;
+}
+
+.plum-underline::after {
+  content: "";
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  bottom: 1px;
+  height: 7px;
+  background-color: rgba(142, 59, 99, 0.18);
+  border-radius: 4px;
+  z-index: -1;
+  transform: rotate(-0.6deg);
+  transition: height 0.25s ease, background-color 0.25s ease;
+}
+
+.plum-underline:hover::after {
+  height: 12px;
+  background-color: rgba(142, 59, 99, 0.28);
+}
+
+/* Toast status transition */
+.toast-enter {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.toast-hidden {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  pointer-events: none;
+}
+
 .photo-gallery {
   padding-top: 48px;
   border-top: 1px solid var(--line);
